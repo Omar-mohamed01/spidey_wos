@@ -199,7 +199,7 @@ object WrapperMgsHudOverlay {
         }
     }
 
-    fun onTouch(context: Context, event: MotionEvent): Boolean {
+    fun onTouch(context: Context, event: MotionEvent, width: Int = 0, height: Int = 0): Boolean {
         val action = event.actionMasked
         val idx = event.actionIndex
         val pointerId = event.getPointerId(idx)
