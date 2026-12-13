@@ -35,10 +35,9 @@ import java.util.Locale
 
 class WrapperHudEditorActivity : AppCompatActivity() {
     private val editableModes = listOf(
-        HudMode.EXPLORATION,
-        HudMode.ARMED_AIM,
-        HudMode.CONTEXT_HANG,
-        HudMode.CODEC_MENU,
+        HudMode.FREE_ROAM,
+        HudMode.COMBAT,
+                HudMode.MENU,
         HudMode.CUTSCENE
     )
     private val modeLabels = listOf(
@@ -49,7 +48,7 @@ class WrapperHudEditorActivity : AppCompatActivity() {
         "5) Cutscene"
     )
 
-    private var currentMode: HudMode = HudMode.EXPLORATION
+    private var currentMode: HudMode = HudMode.FREE_ROAM
     private var currentItems: MutableList<ControlPlacement> = mutableListOf()
     private var selectedIndex: Int = -1
 
@@ -171,7 +170,7 @@ class WrapperHudEditorActivity : AppCompatActivity() {
         )
 
         setContentView(root)
-        loadMode(HudMode.EXPLORATION)
+        loadMode(HudMode.FREE_ROAM)
     }
 
     private fun loadMode(mode: HudMode) {
@@ -229,7 +228,7 @@ class WrapperHudEditorActivity : AppCompatActivity() {
     private fun exportLayout() {
         saveCurrent()
         val stamp = SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date())
-        exportLayoutLauncher.launch("mgs_hud_layout_$stamp.json")
+        exportLayoutLauncher.launch("spidey_hud_layout_$stamp.json")
     }
 
     private inner class HudEditorCanvasView(context: Context) : View(context) {
@@ -271,7 +270,7 @@ class WrapperHudEditorActivity : AppCompatActivity() {
                 if (item.kind == ControlKind.MAIN_STICK) {
                     val tr = bw * 0.25f
                     val thumbRect = RectF(cx - tr, cy - tr, cx + tr, cy + tr)
-                    canvas.drawBitmap(getBmp(R.drawable.mgs_stick_thumb), null, thumbRect, paint)
+                    canvas.drawBitmap(getBmp(R.drawable.gcwii_joystick), null, thumbRect, paint)
                 }
                 if (idx == selectedIndex) {
                     canvas.drawRect(rect, selPaint)

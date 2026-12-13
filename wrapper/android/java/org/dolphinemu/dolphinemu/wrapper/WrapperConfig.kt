@@ -5,15 +5,16 @@ import android.content.SharedPreferences
 
 class WrapperConfig(context: Context) {
     private val prefs: SharedPreferences =
-        context.getSharedPreferences("mgs_ts_wrapper_prefs", Context.MODE_PRIVATE)
+        context.getSharedPreferences("spidey_wos_wrapper_prefs", Context.MODE_PRIVATE)
 
     var disc1Path: String
         get() = prefs.getString("disc1_path", "") ?: ""
         set(value) = prefs.edit().putString("disc1_path", value).apply()
 
+    // Kept as empty compatibility property so existing callers compile cleanly
     var disc2Path: String
-        get() = prefs.getString("disc2_path", "") ?: ""
-        set(value) = prefs.edit().putString("disc2_path", value).apply()
+        get() = ""
+        set(_) {}
 
     var arabicEnabled: Boolean
         get() = prefs.getBoolean("arabic_enabled", true)
@@ -36,42 +37,35 @@ class WrapperConfig(context: Context) {
         set(value) = prefs.edit().putString("video_backend", value).apply()
 
     var internalResolution: Int
-        get() = prefs.getInt("internal_resolution", 1)
+        get() = prefs.getInt("internal_resolution", 2)
         set(value) = prefs.edit().putInt("internal_resolution", value).apply()
 
     var fpsLimit: String
-        get() {
-            val raw = prefs.getString("fps_limit", "60 FPS") ?: "60 FPS"
-            return when (raw) {
-                "100%" -> "60 FPS"
-                "50%" -> "30 FPS"
-                else -> raw
-            }
-        }
+        get() = prefs.getString("fps_limit", "60 FPS") ?: "60 FPS"
         set(value) = prefs.edit().putString("fps_limit", value).apply()
 
     var aspectRatio: String
         get() = prefs.getString("aspect_ratio", "16:9") ?: "16:9"
         set(value) = prefs.edit().putString("aspect_ratio", value).apply()
 
-    // Verified GGSEA4 (MGS: The Twin Snakes NTSC-U) RAM addresses
-    var addrPlayerPtr: Int
-        get() = prefs.getInt("addr_player_ptr", 0x8055780Cu.toInt())
-        set(value) = prefs.edit().putInt("addr_player_ptr", value).apply()
+    // R3SE52 (Spider-Man: Web of Shadows USA) MEM1 addresses (0 = not yet calibrated)
+    var addrInGame: Int
+        get() = prefs.getInt("addr_in_game", 0)
+        set(value) = prefs.edit().putInt("addr_in_game", value).apply()
 
-    var addrMaxOxygenState: Int
-        get() = prefs.getInt("addr_max_oxygen_state", 0x805A1A1Cu.toInt())
-        set(value) = prefs.edit().putInt("addr_max_oxygen_state", value).apply()
+    var addrCombatState: Int
+        get() = prefs.getInt("addr_combat_state", 0)
+        set(value) = prefs.edit().putInt("addr_combat_state", value).apply()
 
-    var addrCodecActive: Int
-        get() = prefs.getInt("addr_codec_active", 0x805A8F1Bu.toInt())
-        set(value) = prefs.edit().putInt("addr_codec_active", value).apply()
+    var addrMenuState: Int
+        get() = prefs.getInt("addr_menu_state", 0)
+        set(value) = prefs.edit().putInt("addr_menu_state", value).apply()
 
-    var addrFirstPerson: Int
-        get() = prefs.getInt("addr_first_person", 0x805A1A1Eu.toInt())
-        set(value) = prefs.edit().putInt("addr_first_person", value).apply()
+    var addrCutsceneState: Int
+        get() = prefs.getInt("addr_cutscene_state", 0)
+        set(value) = prefs.edit().putInt("addr_cutscene_state", value).apply()
 
-    var addrEquippedWeapon: Int
-        get() = prefs.getInt("addr_equipped_weapon", 0x805A1A20u.toInt())
-        set(value) = prefs.edit().putInt("addr_equipped_weapon", value).apply()
+    var addrSuitState: Int
+        get() = prefs.getInt("addr_suit_state", 0)
+        set(value) = prefs.edit().putInt("addr_suit_state", value).apply()
 }

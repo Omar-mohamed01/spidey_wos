@@ -3,19 +3,17 @@ package org.dolphinemu.dolphinemu.wrapper
 import android.content.Context
 import android.os.SystemClock
 import org.dolphinemu.dolphinemu.NativeLibrary
-import org.dolphinemu.dolphinemu.features.input.model.InputOverrider.ControlId
 
 /**
- * Controls Dynamic HUD button visibility in InputOverlay across 5 MGS:TS gameplay modes
- * using verified GGSEA4 RAM addresses.
+ * Controls Dynamic HUD modes for Spider-Man: Web of Shadows (Wii - R3SE52)
+ * using MEM1 RAM addresses, including Red/Black suit theme tracking.
  */
 object WrapperDynamicHudController {
     enum class HudMode {
         STATIC,
-        EXPLORATION,
-        ARMED_AIM,
-        CONTEXT_HANG,
-        CODEC_MENU,
+        FREE_ROAM,
+        COMBAT,
+        MENU,
         CUTSCENE
     }
 
@@ -25,7 +23,11 @@ object WrapperDynamicHudController {
     private var lastPollTimeMs = 0L
 
     @Volatile
-    var currentMode: HudMode = HudMode.EXPLORATION
+    var currentMode: HudMode = HudMode.COMBAT
+        private set
+
+    @Volatile
+    var suitIsBlack: Boolean = false
         private set
 
     fun tick(context: Context): Boolean {
@@ -45,91 +47,39 @@ object WrapperDynamicHudController {
             return true
         }
 
-        val playerPtr = NativeLibrary.readGameMemoryU32(config.addrPlayerPtr)
-        if (playerPtr == 0) {
-            // Main Menu / Title Screen
-            currentMode = HudMode.CODEC_MENU
+        // If RAM addresses are not calibrated yet, keep full action HUD active
+        if (config.addrInGame == 0) {
+            currentMode = HudMode.COMBAT
             return true
         }
 
-        val maxOxygen = NativeLibrary.readGameMemoryU16(config.addrMaxOxygenState)
-        if (maxOxygen == 0x07D0) {
-            // Cutscene (Player pointer active, gameplay oxygen 0x0DAC not active)
+        val inGame = NativeLibrary.readGameMemoryU32(config.addrInGame) != 0
+        if (!inGame) {
+            currentMode = HudMode.MENU
+            return true
+        }
+
+        if (config.addrCutsceneState != 0 && NativeLibrary.readGameMemoryU8(config.addrCutsceneState) != 0) {
             currentMode = HudMode.CUTSCENE
             return true
         }
 
-        val codecActive = NativeLibrary.readGameMemoryU8(config.addrCodecActive) != 0
-        if (codecActive) {
-            currentMode = HudMode.CODEC_MENU
+        if (config.addrMenuState != 0 && NativeLibrary.readGameMemoryU8(config.addrMenuState) != 0) {
+            currentMode = HudMode.MENU
             return true
         }
 
-        val inFirstPerson = NativeLibrary.readGameMemoryU16(config.addrFirstPerson) != 0
-        val weaponId = if (config.addrEquippedWeapon != 0) {
-            NativeLibrary.readGameMemoryU16(config.addrEquippedWeapon)
-        } else {
-            0
+        if (config.addrSuitState != 0) {
+            suitIsBlack = NativeLibrary.readGameMemoryU8(config.addrSuitState) != 0
         }
 
-        currentMode = if (inFirstPerson || weaponId > 0) {
-            HudMode.ARMED_AIM
-        } else {
-            HudMode.EXPLORATION
-        }
+        val inCombat = config.addrCombatState == 0 ||
+            NativeLibrary.readGameMemoryU8(config.addrCombatState) != 0
+        currentMode = if (inCombat) HudMode.COMBAT else HudMode.FREE_ROAM
         return true
     }
 
     fun isControlVisible(context: Context, controlId: Int): Boolean {
-        if (!WrapperConfig(context).dynamicHudEnabled) return true
-
-        return when (currentMode) {
-            HudMode.STATIC -> true
-
-            HudMode.EXPLORATION -> when (controlId) {
-                ControlId.GCPAD_DPAD_UP,
-                ControlId.GCPAD_DPAD_DOWN,
-                ControlId.GCPAD_DPAD_LEFT,
-                ControlId.GCPAD_DPAD_RIGHT -> false
-                else -> true
-            }
-
-            HudMode.ARMED_AIM -> when (controlId) {
-                ControlId.GCPAD_DPAD_UP,
-                ControlId.GCPAD_DPAD_DOWN,
-                ControlId.GCPAD_DPAD_LEFT,
-                ControlId.GCPAD_DPAD_RIGHT,
-                ControlId.GCPAD_Z_BUTTON -> false
-                else -> true
-            }
-
-            HudMode.CONTEXT_HANG -> when (controlId) {
-                ControlId.GCPAD_MAIN_STICK_X,
-                ControlId.GCPAD_MAIN_STICK_Y,
-                ControlId.GCPAD_A_BUTTON,
-                ControlId.GCPAD_X_BUTTON,
-                ControlId.GCPAD_L_DIGITAL,
-                ControlId.GCPAD_R_DIGITAL,
-                ControlId.GCPAD_START_BUTTON -> true
-                else -> false
-            }
-
-            HudMode.CODEC_MENU -> when (controlId) {
-                ControlId.GCPAD_DPAD_UP,
-                ControlId.GCPAD_DPAD_DOWN,
-                ControlId.GCPAD_DPAD_LEFT,
-                ControlId.GCPAD_DPAD_RIGHT,
-                ControlId.GCPAD_MAIN_STICK_X,
-                ControlId.GCPAD_MAIN_STICK_Y,
-                ControlId.GCPAD_A_BUTTON,
-                ControlId.GCPAD_B_BUTTON,
-                ControlId.GCPAD_L_DIGITAL,
-                ControlId.GCPAD_R_DIGITAL,
-                ControlId.GCPAD_START_BUTTON -> true
-                else -> false
-            }
-
-            HudMode.CUTSCENE -> controlId == ControlId.GCPAD_START_BUTTON
-        }
+        return WrapperConfig(context).dynamicHudEnabled.not() || currentMode != HudMode.CUTSCENE
     }
 }

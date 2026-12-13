@@ -133,7 +133,7 @@ class WrapperLauncherActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         Thread.setDefaultUncaughtExceptionHandler { _, e ->
             try { File(filesDir, "crash.txt").writeText(e.stackTraceToString()) } catch (_: Exception) {}
-            try { File("/sdcard/Download/mgs_wrapper_crash.txt").writeText(e.stackTraceToString()) } catch (_: Exception) {}
+            try { File("/sdcard/Download/spidey_wrapper_crash.txt").writeText(e.stackTraceToString()) } catch (_: Exception) {}
         }
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_wrapper_launcher)
@@ -148,6 +148,8 @@ class WrapperLauncherActivity : AppCompatActivity() {
         txtDiscStatus = findViewById(R.id.txt_disc_status)
         txtDisc1Path = findViewById(R.id.txt_disc1_path)
         txtDisc2Path = findViewById(R.id.txt_disc2_path)
+        txtDisc2Path.visibility = android.view.View.GONE
+        findViewById<android.view.View>(R.id.btn_pick_disc2).visibility = android.view.View.GONE
         txtDiagInfo = findViewById(R.id.txt_diag_info)
         txtRiivolutionStatus = findViewById(R.id.txt_riivolution_status)
 
@@ -250,12 +252,13 @@ class WrapperLauncherActivity : AppCompatActivity() {
         locBody.addView(txtXdeltaStatus)
 
         val btnPickPatch1 = Button(this).apply {
-            text = "1. Select Disc1arabic.xdelta"
+            text = "1. Select Arabic Patch (.xdelta)"
             setOnClickListener { pickDisc1XdeltaLauncher.launch(arrayOf("*/*")) }
         }
         locBody.addView(btnPickPatch1)
 
         val btnPickPatch2 = Button(this).apply {
+            visibility = android.view.View.GONE
             text = "2. Select Disc2arabic.xdelta"
             setOnClickListener { pickDisc2XdeltaLauncher.launch(arrayOf("*/*")) }
         }
@@ -403,7 +406,7 @@ class WrapperLauncherActivity : AppCompatActivity() {
                         .show()
                 } else {
                     val fullErr = errorMsg!!
-                    runCatching { File("/sdcard/Download/mgs_patch_error.txt").writeText(fullErr) }
+                    runCatching { File("/sdcard/Download/spidey_patch_error.txt").writeText(fullErr) }
                     AlertDialog.Builder(this)
                         .setTitle("Patch Failed")
                         .setMessage(fullErr)
@@ -492,7 +495,7 @@ class WrapperLauncherActivity : AppCompatActivity() {
         val searchDirs = listOfNotNull(
             WrapperDiscPatcher.getSavedOutputDir(this),
             WrapperDiscPatcher.getDefaultGamesDir(this),
-            File("/sdcard/Mgs")
+            File("/sdcard/SpideyWoS")
         )
         val candidates = searchDirs.flatMap { it.listFiles()?.toList().orEmpty() }
             .filter {

@@ -502,6 +502,112 @@ def patch_exi_ipl_log() -> None:
         print("Injected MGS_TS_FONT_DIAG + mod_font loader into EXI_DeviceIPL.cpp.")
 
 
+
+def configure_side_by_side_package() -> None:
+    new_app_id = "org.dolphinemu.spideywos"
+    new_app_name = "Spidey WoS"
+
+    gradle_file = DOLPHIN / "Source/Android/app/build.gradle.kts"
+    if gradle_file.exists():
+        g_src = gradle_file.read_text(encoding="utf-8")
+        g_src_new, count = re.subn(
+            r'applicationId\s*=\s*"org\.dolphinemu\.dolphinemu"',
+            f'applicationId = "{new_app_id}"',
+            g_src,
+        )
+        if count > 0:
+            gradle_file.write_text(g_src_new, encoding="utf-8")
+            print(f"Updated applicationId to {new_app_id}")
+
+    manifest = ANDROID_MAIN / "AndroidManifest.xml"
+    if manifest.exists():
+        m_src = manifest.read_text(encoding="utf-8")
+        m_src_new = m_src.replace(
+            'android:authorities="org.dolphinemu.dolphinemu.',
+            'android:authorities="${applicationId}.',
+        )
+        if m_src_new != m_src:
+            manifest.write_text(m_src_new, encoding="utf-8")
+            print("Updated AndroidManifest.xml authorities to use ${applicationId}")
+
+    strings_xml = ANDROID_MAIN / "res/values/strings.xml"
+    if strings_xml.exists():
+        s_src = strings_xml.read_text(encoding="utf-8")
+        s_src_new = re.sub(
+            r'(<string name="app_name[^"]*">)[^<]+(</string>)',
+            rf"\g<1>{new_app_name}\g<2>",
+            s_src,
+        )
+        if s_src_new != s_src:
+            strings_xml.write_text(s_src_new, encoding="utf-8")
+            print(f"Updated app_name to {new_app_name}")
+
+
+def patch_wii_motion_overrider() -> None:
+    io_h = DOLPHIN / "Source/Core/InputCommon/ControllerInterface/Touch/InputOverrider.h"
+    io_cpp = DOLPHIN / "Source/Core/InputCommon/ControllerInterface/Touch/InputOverrider.cpp"
+    io_kt = next(ANDROID_MAIN.rglob("InputOverrider.kt"), None)
+
+    if io_h.exists():
+        h_src = io_h.read_text(encoding="utf-8")
+        if "WIIMOTE_SWING_DOWN" not in h_src:
+            h_src = h_src.replace(
+                "  CLASSIC_RIGHT_STICK_Y = 55,",
+                "  CLASSIC_RIGHT_STICK_Y = 55,\n"
+                "  WIIMOTE_SWING_DOWN = 56,\n"
+                "  WIIMOTE_SWING_LEFT = 57,\n"
+                "  WIIMOTE_SHAKE_X = 58,\n"
+                "  NUNCHUK_SWING_DOWN = 59,\n"
+                "  NUNCHUK_SWING_LEFT = 60,",
+                1,
+            )
+            h_src = h_src.replace(
+                "  LAST_WII_CONTROL = CLASSIC_RIGHT_STICK_Y,",
+                "  LAST_WII_CONTROL = NUNCHUK_SWING_LEFT,",
+                1,
+            )
+            io_h.write_text(h_src, encoding="utf-8")
+            print("Patched InputOverrider.h with Wii motion ControlIDs.")
+
+    if io_cpp.exists():
+        c_src = io_cpp.read_text(encoding="utf-8")
+        if "WIIMOTE_SWING_DOWN" not in c_src:
+            c_src = c_src.replace(
+                "    {{WiimoteEmu::Wiimote::DPAD_GROUP, DIRECTION_RIGHT}, ControlID::WIIMOTE_DPAD_RIGHT},",
+                "    {{WiimoteEmu::Wiimote::DPAD_GROUP, DIRECTION_RIGHT}, ControlID::WIIMOTE_DPAD_RIGHT},\n"
+                '    {{"Swing", DIRECTION_DOWN}, ControlID::WIIMOTE_SWING_DOWN},\n'
+                '    {{"Swing", DIRECTION_LEFT}, ControlID::WIIMOTE_SWING_LEFT},\n'
+                '    {{"Shake", "X"}, ControlID::WIIMOTE_SHAKE_X},',
+                1,
+            )
+            c_src = c_src.replace(
+                "    {{WiimoteEmu::Nunchuk::BUTTONS_GROUP, WiimoteEmu::Nunchuk::Z_BUTTON},
+     ControlID::NUNCHUK_Z_BUTTON},",
+                "    {{WiimoteEmu::Nunchuk::BUTTONS_GROUP, WiimoteEmu::Nunchuk::Z_BUTTON},
+     ControlID::NUNCHUK_Z_BUTTON},\n"
+                '    {{"Swing", DIRECTION_DOWN}, ControlID::NUNCHUK_SWING_DOWN},\n'
+                '    {{"Swing", DIRECTION_LEFT}, ControlID::NUNCHUK_SWING_LEFT},',
+                1,
+            )
+            io_cpp.write_text(c_src, encoding="utf-8")
+            print("Patched InputOverrider.cpp with Wii motion mappings.")
+
+    if io_kt and io_kt.exists():
+        k_src = io_kt.read_text(encoding="utf-8")
+        if "WIIMOTE_SWING_DOWN" not in k_src:
+            k_src = k_src.replace(
+                "        const val CLASSIC_RIGHT_STICK_Y = 55",
+                "        const val CLASSIC_RIGHT_STICK_Y = 55\n"
+                "        const val WIIMOTE_SWING_DOWN = 56\n"
+                "        const val WIIMOTE_SWING_LEFT = 57\n"
+                "        const val WIIMOTE_SHAKE_X = 58\n"
+                "        const val NUNCHUK_SWING_DOWN = 59\n"
+                "        const val NUNCHUK_SWING_LEFT = 60",
+                1,
+            )
+            io_kt.write_text(k_src, encoding="utf-8")
+            print("Patched InputOverrider.kt with Wii motion constants.")
+
 def main() -> None:
     stage_wrapper_files()
     generate_launch_helper()
@@ -511,7 +617,8 @@ def main() -> None:
     patch_cmake_xdelta3()
     patch_input_overlay_dynamic_hud()
     patch_manifest()
-    patch_exi_ipl_log()
+    patch_wii_motion_overrider()
+    configure_side_by_side_package()
 
 
 if __name__ == "__main__":
