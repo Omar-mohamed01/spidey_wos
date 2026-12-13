@@ -421,7 +421,7 @@ def patch_manifest() -> None:
     manifest = ANDROID_MAIN / "AndroidManifest.xml"
     src = manifest.read_text(encoding="utf-8")
 
-    src = re.sub(r'android:label="[^"]*"', 'android:label="MGS"', src, count=1)
+    src = re.sub(r'android:label="[^"]*"', 'android:label="Spider-Man: Web of Shadows"', src, count=1)
     src = re.sub(r'android:icon="[^"]*"', 'android:icon="@drawable/ic_mgs_launcher"', src, count=1)
     if 'android:roundIcon="' in src:
         src = re.sub(r'android:roundIcon="[^"]*"', 'android:roundIcon="@drawable/ic_mgs_launcher"', src, count=1)
@@ -446,7 +446,7 @@ def patch_manifest() -> None:
         wrapper_activity = (
             '\n        <activity\n'
             '            android:name="org.dolphinemu.dolphinemu.wrapper.WrapperLauncherActivity"\n'
-            '            android:label="MGS"\n'
+            '            android:label="Spider-Man: Web of Shadows"\n'
             '            android:exported="true"\n'
             '            android:theme="@style/Theme.AppCompat.NoActionBar">\n'
             f'            {filter_xml}\n'
@@ -505,7 +505,7 @@ def patch_exi_ipl_log() -> None:
 
 def configure_side_by_side_package() -> None:
     new_app_id = "org.dolphinemu.spideywos"
-    new_app_name = "Spidey WoS"
+    new_app_name = "Spider-Man: Web of Shadows"
 
     gradle_file = DOLPHIN / "Source/Android/app/build.gradle.kts"
     if gradle_file.exists():

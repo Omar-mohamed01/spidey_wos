@@ -4,10 +4,8 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
-import android.graphics.Typeface
 import android.view.MotionEvent
 import org.dolphinemu.dolphinemu.R
 import org.dolphinemu.dolphinemu.features.input.model.InputOverrider
@@ -17,9 +15,23 @@ import kotlin.math.abs
 import kotlin.math.hypot
 
 object WrapperMgsHudOverlay {
+    private data class DrawableSet(
+        val redNormal: Int,
+        val redPressed: Int,
+        val blackNormal: Int,
+        val blackPressed: Int
+    ) {
+        fun pick(blackSuit: Boolean, pressed: Boolean): Int = when {
+            blackSuit && pressed -> blackPressed
+            blackSuit -> blackNormal
+            pressed -> redPressed
+            else -> redNormal
+        }
+    }
+
     private data class LiveButton(
         val kind: ControlKind,
-        val label: String,
+        val drawables: DrawableSet,
         val cxRatio: Float,
         val cyRatio: Float,
         val sizeH: Float
@@ -51,18 +63,83 @@ object WrapperMgsHudOverlay {
         var activeDir = ""
     }
 
+    private val stickRangeSet = DrawableSet(
+        R.drawable.spidey_main_stick_range_red_normal,
+        R.drawable.spidey_main_stick_range_red_pressed,
+        R.drawable.spidey_main_stick_range_black_normal,
+        R.drawable.spidey_main_stick_range_black_pressed
+    )
+    private val stickThumbSet = DrawableSet(
+        R.drawable.spidey_main_stick_thumb_red_normal,
+        R.drawable.spidey_main_stick_thumb_red_pressed,
+        R.drawable.spidey_main_stick_thumb_black_normal,
+        R.drawable.spidey_main_stick_thumb_black_pressed
+    )
+    private val dpadSet = DrawableSet(
+        R.drawable.spidey_camera_dpad_red_normal,
+        R.drawable.spidey_camera_dpad_red_pressed,
+        R.drawable.spidey_camera_dpad_black_normal,
+        R.drawable.spidey_camera_dpad_black_pressed
+    )
+
+    private fun drawablesFor(kind: ControlKind): DrawableSet = when (kind) {
+        ControlKind.JUMP_A -> DrawableSet(
+            R.drawable.spidey_jump_a_red_normal, R.drawable.spidey_jump_a_red_pressed,
+            R.drawable.spidey_jump_a_black_normal, R.drawable.spidey_jump_a_black_pressed
+        )
+        ControlKind.ATTACK_B -> DrawableSet(
+            R.drawable.spidey_attack_b_red_normal, R.drawable.spidey_attack_b_red_pressed,
+            R.drawable.spidey_attack_b_black_normal, R.drawable.spidey_attack_b_black_pressed
+        )
+        ControlKind.WEB_SWING -> DrawableSet(
+            R.drawable.spidey_web_swing_red_normal, R.drawable.spidey_web_swing_red_pressed,
+            R.drawable.spidey_web_swing_black_normal, R.drawable.spidey_web_swing_black_pressed
+        )
+        ControlKind.WEB_STRIKE -> DrawableSet(
+            R.drawable.spidey_web_strike_red_normal, R.drawable.spidey_web_strike_red_pressed,
+            R.drawable.spidey_web_strike_black_normal, R.drawable.spidey_web_strike_black_pressed
+        )
+        ControlKind.SHAKE_X -> DrawableSet(
+            R.drawable.spidey_shake_x_red_normal, R.drawable.spidey_shake_x_red_pressed,
+            R.drawable.spidey_shake_x_black_normal, R.drawable.spidey_shake_x_black_pressed
+        )
+        ControlKind.WEB_SHOOT_Z -> DrawableSet(
+            R.drawable.spidey_web_shoot_z_red_normal, R.drawable.spidey_web_shoot_z_red_pressed,
+            R.drawable.spidey_web_shoot_z_black_normal, R.drawable.spidey_web_shoot_z_black_pressed
+        )
+        ControlKind.WALL_CRAWL_C -> DrawableSet(
+            R.drawable.spidey_wall_crawl_c_red_normal, R.drawable.spidey_wall_crawl_c_red_pressed,
+            R.drawable.spidey_wall_crawl_c_black_normal, R.drawable.spidey_wall_crawl_c_black_pressed
+        )
+        ControlKind.LOCK_ON -> DrawableSet(
+            R.drawable.spidey_lock_on_red_normal, R.drawable.spidey_lock_on_red_pressed,
+            R.drawable.spidey_lock_on_black_normal, R.drawable.spidey_lock_on_black_pressed
+        )
+        ControlKind.SUIT_SWAP -> DrawableSet(
+            R.drawable.spidey_suit_swap_red_normal, R.drawable.spidey_suit_swap_red_pressed,
+            R.drawable.spidey_suit_swap_black_normal, R.drawable.spidey_suit_swap_black_pressed
+        )
+        ControlKind.PLUS_PAUSE -> DrawableSet(
+            R.drawable.spidey_plus_pause_red_normal, R.drawable.spidey_plus_pause_red_pressed,
+            R.drawable.spidey_plus_pause_black_normal, R.drawable.spidey_plus_pause_black_pressed
+        )
+        ControlKind.MINUS_SENSE -> DrawableSet(
+            R.drawable.spidey_minus_sense_red_normal, R.drawable.spidey_minus_sense_red_pressed,
+            R.drawable.spidey_minus_sense_black_normal, R.drawable.spidey_minus_sense_black_pressed
+        )
+        ControlKind.BTN_1 -> DrawableSet(
+            R.drawable.spidey_btn_1_red_normal, R.drawable.spidey_btn_1_red_pressed,
+            R.drawable.spidey_btn_1_black_normal, R.drawable.spidey_btn_1_black_pressed
+        )
+        ControlKind.BTN_2 -> DrawableSet(
+            R.drawable.spidey_btn_2_red_normal, R.drawable.spidey_btn_2_red_pressed,
+            R.drawable.spidey_btn_2_black_normal, R.drawable.spidey_btn_2_black_pressed
+        )
+        else -> dpadSet
+    }
+
     private val bitmapCache = HashMap<Int, Bitmap>()
     private val imgPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-    private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = 4f
-    }
-    private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
-        textAlign = Paint.Align.CENTER
-        typeface = Typeface.DEFAULT_BOLD
-    }
 
     private var lastMode: WrapperDynamicHudController.HudMode? = null
     private var activeButtons: List<LiveButton> = emptyList()
@@ -93,11 +170,10 @@ object WrapperMgsHudOverlay {
         var dpad: LiveDpad? = null
 
         for (p in placements) {
-            val entry = WrapperHudLayoutStore.entryFor(p.kind)
             when (p.kind) {
                 ControlKind.MAIN_STICK -> stick = LiveStick(p.cxRatio, p.cyRatio, p.sizeH / 2f)
                 ControlKind.CAMERA_DPAD -> dpad = LiveDpad(p.cxRatio, p.cyRatio, p.sizeH)
-                else -> btns.add(LiveButton(p.kind, entry.shortText, p.cxRatio, p.cyRatio, p.sizeH))
+                else -> btns.add(LiveButton(p.kind, drawablesFor(p.kind), p.cxRatio, p.cyRatio, p.sizeH))
             }
         }
 
@@ -152,13 +228,12 @@ object WrapperMgsHudOverlay {
             st.cy = st.cyRatio * h
             st.radius = st.radiusH * h
             val rangeRect = RectF(st.cx - st.radius, st.cy - st.radius, st.cx + st.radius, st.cy + st.radius)
-            canvas.drawBitmap(bmp(context, R.drawable.gcwii_joystick_range), null, rangeRect, imgPaint)
-            val thumbR = st.radius * 0.45f
-            val tx = st.cx + st.xVal * st.radius * 0.72f
-            val ty = st.cy - st.yVal * st.radius * 0.72f
+            canvas.drawBitmap(bmp(context, stickRangeSet.pick(blackSuit, false)), null, rangeRect, imgPaint)
+            val thumbR = st.radius * 0.48f
+            val tx = st.cx + st.xVal * st.radius * 0.65f
+            val ty = st.cy - st.yVal * st.radius * 0.65f
             val thumbRect = RectF(tx - thumbR, ty - thumbR, tx + thumbR, ty + thumbR)
-            val thumbRes = if (st.pointerId != -1) R.drawable.gcwii_joystick_pressed else R.drawable.gcwii_joystick
-            canvas.drawBitmap(bmp(context, thumbRes), null, thumbRect, imgPaint)
+            canvas.drawBitmap(bmp(context, stickThumbSet.pick(blackSuit, st.pointerId != -1)), null, thumbRect, imgPaint)
         }
 
         activeDpad?.let { dp ->
@@ -166,12 +241,7 @@ object WrapperMgsHudOverlay {
             val cx = dp.cxRatio * w
             val cy = dp.cyRatio * h
             dp.rect.set(cx - half, cy - half, cx + half, cy + half)
-            fillPaint.color = if (dp.pointerId != -1) Color.argb(140, 220, 220, 220) else Color.argb(90, 30, 30, 35)
-            strokePaint.color = if (blackSuit) Color.argb(180, 230, 230, 230) else Color.argb(180, 220, 45, 45)
-            canvas.drawCircle(cx, cy, half, fillPaint)
-            canvas.drawCircle(cx, cy, half, strokePaint)
-            textPaint.textSize = half * 0.34f
-            canvas.drawText(if (dp.activeDir.isEmpty()) "CAM" else dp.activeDir, cx, cy + textPaint.textSize * 0.35f, textPaint)
+            canvas.drawBitmap(bmp(context, dpadSet.pick(blackSuit, dp.pointerId != -1)), null, dp.rect, imgPaint)
         }
 
         for (btn in activeButtons) {
@@ -180,22 +250,8 @@ object WrapperMgsHudOverlay {
             val cy = btn.cyRatio * h
             val r = sz / 2f
             btn.rect.set(cx - r, cy - r, cx + r, cy + r)
-            val pressed = btn.pointerId != -1
-            fillPaint.color = when {
-                pressed && blackSuit -> Color.argb(210, 235, 235, 235)
-                pressed -> Color.argb(210, 230, 50, 50)
-                blackSuit -> Color.argb(150, 18, 18, 22)
-                else -> Color.argb(150, 145, 20, 28)
-            }
-            strokePaint.color = when {
-                blackSuit -> Color.argb(220, 240, 240, 240)
-                else -> Color.argb(220, 70, 150, 255)
-            }
-            canvas.drawCircle(cx, cy, r, fillPaint)
-            canvas.drawCircle(cx, cy, r, strokePaint)
-            textPaint.color = if (pressed && blackSuit) Color.BLACK else Color.WHITE
-            textPaint.textSize = sz * 0.26f
-            canvas.drawText(btn.label, cx, cy + textPaint.textSize * 0.35f, textPaint)
+            val resId = btn.drawables.pick(blackSuit, btn.pointerId != -1)
+            canvas.drawBitmap(bmp(context, resId), null, btn.rect, imgPaint)
         }
     }
 
@@ -330,6 +386,8 @@ object WrapperMgsHudOverlay {
             ControlKind.SUIT_SWAP -> ControlId.NUNCHUK_SWING_LEFT
             ControlKind.PLUS_PAUSE -> ControlId.WIIMOTE_PLUS_BUTTON
             ControlKind.MINUS_SENSE -> ControlId.WIIMOTE_MINUS_BUTTON
+            ControlKind.BTN_1 -> ControlId.WIIMOTE_ONE_BUTTON
+            ControlKind.BTN_2 -> ControlId.WIIMOTE_TWO_BUTTON
             else -> return
         }
         InputOverrider.setControlState(0, controlId, v)
