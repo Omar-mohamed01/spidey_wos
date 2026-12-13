@@ -12,7 +12,7 @@ object WrapperHudLayoutStore {
         WEB_SWING, WEB_STRIKE, SHAKE_X,
         WEB_SHOOT_Z, WALL_CRAWL_C,
         LOCK_ON, SUIT_SWAP,
-        PLUS_PAUSE, MINUS_SENSE
+        PLUS_PAUSE, MINUS_SENSE, BTN_1, BTN_2
     }
 
     data class CatalogEntry(
@@ -48,7 +48,9 @@ object WrapperHudLayoutStore {
         CatalogEntry(ControlKind.LOCK_ON, "Nunchuk Down - Lock-On", "LOCK", 0.12f, 1f, stickDef, stickPrs),
         CatalogEntry(ControlKind.SUIT_SWAP, "Nunchuk Left - Suit Swap", "SUIT", 0.12f, 1f, stickDef, stickPrs),
         CatalogEntry(ControlKind.PLUS_PAUSE, "+ Pause / Map", "+", 0.09f, 1f, stickDef, stickPrs),
-        CatalogEntry(ControlKind.MINUS_SENSE, "- Spider-Sense", "-", 0.09f, 1f, stickDef, stickPrs)
+        CatalogEntry(ControlKind.MINUS_SENSE, "- Spider-Sense", "-", 0.09f, 1f, stickDef, stickPrs),
+        CatalogEntry(ControlKind.BTN_1, "1 - Start / Confirm", "1", 0.09f, 1f, stickDef, stickPrs),
+        CatalogEntry(ControlKind.BTN_2, "2 - Extra", "2", 0.09f, 1f, stickDef, stickPrs)
     )
 
     fun entryFor(kind: ControlKind): CatalogEntry =
@@ -61,6 +63,8 @@ object WrapperHudLayoutStore {
                 ControlPlacement(ControlKind.CAMERA_DPAD, 0.14f, 0.34f, 0.22f),
                 ControlPlacement(ControlKind.MINUS_SENSE, 0.36f, 0.12f, 0.09f),
                 ControlPlacement(ControlKind.PLUS_PAUSE, 0.64f, 0.12f, 0.09f),
+                ControlPlacement(ControlKind.BTN_1, 0.45f, 0.12f, 0.09f),
+                ControlPlacement(ControlKind.BTN_2, 0.55f, 0.12f, 0.09f),
                 ControlPlacement(ControlKind.WEB_SWING, 0.86f, 0.68f, 0.17f),
                 ControlPlacement(ControlKind.JUMP_A, 0.73f, 0.78f, 0.14f),
                 ControlPlacement(ControlKind.WALL_CRAWL_C, 0.88f, 0.45f, 0.13f),
@@ -73,6 +77,8 @@ object WrapperHudLayoutStore {
                 ControlPlacement(ControlKind.LOCK_ON, 0.26f, 0.50f, 0.12f),
                 ControlPlacement(ControlKind.MINUS_SENSE, 0.36f, 0.12f, 0.09f),
                 ControlPlacement(ControlKind.PLUS_PAUSE, 0.64f, 0.12f, 0.09f),
+                ControlPlacement(ControlKind.BTN_1, 0.45f, 0.12f, 0.09f),
+                ControlPlacement(ControlKind.BTN_2, 0.55f, 0.12f, 0.09f),
                 ControlPlacement(ControlKind.ATTACK_B, 0.87f, 0.70f, 0.16f),
                 ControlPlacement(ControlKind.JUMP_A, 0.74f, 0.80f, 0.14f),
                 ControlPlacement(ControlKind.WEB_STRIKE, 0.74f, 0.58f, 0.15f),
