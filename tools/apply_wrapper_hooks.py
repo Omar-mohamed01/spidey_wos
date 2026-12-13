@@ -580,11 +580,13 @@ def patch_wii_motion_overrider() -> None:
                 '    {{"Shake", "X"}, ControlID::WIIMOTE_SHAKE_X},',
                 1,
             )
+            nunchuk_target = (
+                "    {{WiimoteEmu::Nunchuk::BUTTONS_GROUP, WiimoteEmu::Nunchuk::Z_BUTTON},\n"
+                "     ControlID::NUNCHUK_Z_BUTTON},"
+            )
             c_src = c_src.replace(
-                "    {{WiimoteEmu::Nunchuk::BUTTONS_GROUP, WiimoteEmu::Nunchuk::Z_BUTTON},
-     ControlID::NUNCHUK_Z_BUTTON},",
-                "    {{WiimoteEmu::Nunchuk::BUTTONS_GROUP, WiimoteEmu::Nunchuk::Z_BUTTON},
-     ControlID::NUNCHUK_Z_BUTTON},\n"
+                nunchuk_target,
+                nunchuk_target + "\n"
                 '    {{"Swing", DIRECTION_DOWN}, ControlID::NUNCHUK_SWING_DOWN},\n'
                 '    {{"Swing", DIRECTION_LEFT}, ControlID::NUNCHUK_SWING_LEFT},',
                 1,
