@@ -36,21 +36,21 @@ object WrapperHudLayoutStore {
     private val stickPrs = R.drawable.gcwii_joystick_pressed
 
     val catalog: List<CatalogEntry> = listOf(
-        CatalogEntry(ControlKind.MAIN_STICK, "Nunchuk Stick (Move)", "", 0.28f, 1f, stickDef, stickPrs),
-        CatalogEntry(ControlKind.CAMERA_DPAD, "Wiimote D-Pad (Camera/Menu)", "CAM", 0.24f, 1f, stickDef, stickPrs),
-        CatalogEntry(ControlKind.JUMP_A, "A - Jump / Boost", "JUMP", 0.14f, 1f, stickDef, stickPrs),
-        CatalogEntry(ControlKind.ATTACK_B, "B - Melee Attack", "ATK", 0.15f, 1f, stickDef, stickPrs),
-        CatalogEntry(ControlKind.WEB_SWING, "Swing Down - Web-Swing", "SWING", 0.16f, 1f, stickDef, stickPrs),
-        CatalogEntry(ControlKind.WEB_STRIKE, "Swing Left - Web-Strike", "STRIKE", 0.15f, 1f, stickDef, stickPrs),
-        CatalogEntry(ControlKind.SHAKE_X, "Shake - Break Grab", "SHAKE", 0.13f, 1f, stickDef, stickPrs),
+        CatalogEntry(ControlKind.MAIN_STICK, "Nunchuk Stick (Move)", "", 0.30f, 1f, stickDef, stickPrs),
+        CatalogEntry(ControlKind.CAMERA_DPAD, "Menu D-Pad", "DPAD", 0.24f, 1f, stickDef, stickPrs),
+        CatalogEntry(ControlKind.JUMP_A, "A - Jump / Boost", "JUMP", 0.15f, 1f, stickDef, stickPrs),
+        CatalogEntry(ControlKind.ATTACK_B, "B - Melee Attack", "ATTACK", 0.17f, 1f, stickDef, stickPrs),
+        CatalogEntry(ControlKind.WEB_SWING, "Swing Down - Web-Swing", "SWING", 0.15f, 1f, stickDef, stickPrs),
+        CatalogEntry(ControlKind.WEB_STRIKE, "Swing Left - Web-Strike", "STRIKE", 0.14f, 1f, stickDef, stickPrs),
+        CatalogEntry(ControlKind.SHAKE_X, "Shake - Break Grab", "SHAKE", 0.12f, 1f, stickDef, stickPrs),
         CatalogEntry(ControlKind.WEB_SHOOT_Z, "Z - Web-Shoot / Grab", "WEB", 0.13f, 1f, stickDef, stickPrs),
-        CatalogEntry(ControlKind.WALL_CRAWL_C, "C - Wall Crawl / Sprint", "WALL", 0.13f, 1f, stickDef, stickPrs),
-        CatalogEntry(ControlKind.LOCK_ON, "Nunchuk Down - Lock-On", "LOCK", 0.12f, 1f, stickDef, stickPrs),
+        CatalogEntry(ControlKind.WALL_CRAWL_C, "C - Wall Crawl / Sprint", "WALL", 0.12f, 1f, stickDef, stickPrs),
+        CatalogEntry(ControlKind.LOCK_ON, "Nunchuk Down - Lock-On", "LOCK", 0.13f, 1f, stickDef, stickPrs),
         CatalogEntry(ControlKind.SUIT_SWAP, "Nunchuk Left - Suit Swap", "SUIT", 0.12f, 1f, stickDef, stickPrs),
-        CatalogEntry(ControlKind.PLUS_PAUSE, "+ Pause / Map", "+", 0.09f, 1f, stickDef, stickPrs),
-        CatalogEntry(ControlKind.MINUS_SENSE, "- Spider-Sense", "-", 0.09f, 1f, stickDef, stickPrs),
-        CatalogEntry(ControlKind.BTN_1, "1 - Start / Confirm", "1", 0.09f, 1f, stickDef, stickPrs),
-        CatalogEntry(ControlKind.BTN_2, "2 - Extra", "2", 0.09f, 1f, stickDef, stickPrs)
+        CatalogEntry(ControlKind.PLUS_PAUSE, "+ Pause / Map", "PAUSE", 0.11f, 1f, stickDef, stickPrs),
+        CatalogEntry(ControlKind.MINUS_SENSE, "- Spider-Sense", "SENSE", 0.11f, 1f, stickDef, stickPrs),
+        CatalogEntry(ControlKind.BTN_1, "1 - Start / Confirm", "1", 0.11f, 1f, stickDef, stickPrs),
+        CatalogEntry(ControlKind.BTN_2, "2 - Extra", "2", 0.11f, 1f, stickDef, stickPrs)
     )
 
     fun entryFor(kind: ControlKind): CatalogEntry =
@@ -59,53 +59,46 @@ object WrapperHudLayoutStore {
     fun defaultLayoutForMode(mode: WrapperDynamicHudController.HudMode): List<ControlPlacement> {
         return when (mode) {
             WrapperDynamicHudController.HudMode.FREE_ROAM -> listOf(
-                ControlPlacement(ControlKind.MAIN_STICK, 0.14f, 0.72f, 0.28f),
-                ControlPlacement(ControlKind.CAMERA_DPAD, 0.14f, 0.34f, 0.22f),
-                ControlPlacement(ControlKind.MINUS_SENSE, 0.36f, 0.12f, 0.09f),
-                ControlPlacement(ControlKind.PLUS_PAUSE, 0.64f, 0.12f, 0.09f),
-                ControlPlacement(ControlKind.BTN_1, 0.45f, 0.12f, 0.09f),
-                ControlPlacement(ControlKind.BTN_2, 0.55f, 0.12f, 0.09f),
-                ControlPlacement(ControlKind.WEB_SWING, 0.86f, 0.68f, 0.17f),
-                ControlPlacement(ControlKind.JUMP_A, 0.73f, 0.78f, 0.14f),
-                ControlPlacement(ControlKind.WALL_CRAWL_C, 0.88f, 0.45f, 0.13f),
+                ControlPlacement(ControlKind.MAIN_STICK, 0.16f, 0.72f, 0.30f),
+                ControlPlacement(ControlKind.MINUS_SENSE, 0.08f, 0.12f, 0.11f),
+                ControlPlacement(ControlKind.PLUS_PAUSE, 0.17f, 0.12f, 0.11f),
+                ControlPlacement(ControlKind.WEB_SWING, 0.86f, 0.70f, 0.17f),
+                ControlPlacement(ControlKind.JUMP_A, 0.73f, 0.78f, 0.15f),
+                ControlPlacement(ControlKind.WALL_CRAWL_C, 0.88f, 0.46f, 0.13f),
                 ControlPlacement(ControlKind.SUIT_SWAP, 0.76f, 0.56f, 0.12f)
             )
             WrapperDynamicHudController.HudMode.COMBAT,
             WrapperDynamicHudController.HudMode.STATIC -> listOf(
-                ControlPlacement(ControlKind.MAIN_STICK, 0.14f, 0.72f, 0.28f),
-                ControlPlacement(ControlKind.CAMERA_DPAD, 0.14f, 0.34f, 0.22f),
-                ControlPlacement(ControlKind.LOCK_ON, 0.26f, 0.50f, 0.12f),
-                ControlPlacement(ControlKind.MINUS_SENSE, 0.36f, 0.12f, 0.09f),
-                ControlPlacement(ControlKind.PLUS_PAUSE, 0.64f, 0.12f, 0.09f),
-                ControlPlacement(ControlKind.BTN_1, 0.45f, 0.12f, 0.09f),
-                ControlPlacement(ControlKind.BTN_2, 0.55f, 0.12f, 0.09f),
-                ControlPlacement(ControlKind.ATTACK_B, 0.87f, 0.70f, 0.16f),
-                ControlPlacement(ControlKind.JUMP_A, 0.74f, 0.80f, 0.14f),
-                ControlPlacement(ControlKind.WEB_STRIKE, 0.74f, 0.58f, 0.15f),
-                ControlPlacement(ControlKind.WEB_SHOOT_Z, 0.88f, 0.48f, 0.13f),
-                ControlPlacement(ControlKind.WEB_SWING, 0.63f, 0.70f, 0.13f),
-                ControlPlacement(ControlKind.WALL_CRAWL_C, 0.75f, 0.38f, 0.12f),
-                ControlPlacement(ControlKind.SUIT_SWAP, 0.89f, 0.28f, 0.12f),
-                ControlPlacement(ControlKind.SHAKE_X, 0.62f, 0.45f, 0.12f)
+                ControlPlacement(ControlKind.MAIN_STICK, 0.16f, 0.72f, 0.30f),
+                ControlPlacement(ControlKind.MINUS_SENSE, 0.08f, 0.12f, 0.11f),
+                ControlPlacement(ControlKind.PLUS_PAUSE, 0.17f, 0.12f, 0.11f),
+                ControlPlacement(ControlKind.ATTACK_B, 0.89f, 0.72f, 0.17f),
+                ControlPlacement(ControlKind.JUMP_A, 0.89f, 0.49f, 0.14f),
+                ControlPlacement(ControlKind.WEB_SHOOT_Z, 0.89f, 0.28f, 0.13f),
+                ControlPlacement(ControlKind.WEB_SWING, 0.75f, 0.78f, 0.15f),
+                ControlPlacement(ControlKind.WEB_STRIKE, 0.75f, 0.57f, 0.14f),
+                ControlPlacement(ControlKind.SUIT_SWAP, 0.77f, 0.36f, 0.12f),
+                ControlPlacement(ControlKind.WALL_CRAWL_C, 0.61f, 0.80f, 0.12f),
+                ControlPlacement(ControlKind.LOCK_ON, 0.63f, 0.60f, 0.13f),
+                ControlPlacement(ControlKind.SHAKE_X, 0.64f, 0.40f, 0.12f)
             )
             WrapperDynamicHudController.HudMode.MENU -> listOf(
-                ControlPlacement(ControlKind.MAIN_STICK, 0.15f, 0.72f, 0.26f),
-                ControlPlacement(ControlKind.CAMERA_DPAD, 0.15f, 0.35f, 0.24f),
-                ControlPlacement(ControlKind.JUMP_A, 0.85f, 0.72f, 0.15f),
-                ControlPlacement(ControlKind.ATTACK_B, 0.72f, 0.78f, 0.14f),
-                ControlPlacement(ControlKind.WEB_SHOOT_Z, 0.86f, 0.50f, 0.13f),
-                ControlPlacement(ControlKind.WALL_CRAWL_C, 0.73f, 0.54f, 0.13f),
-                ControlPlacement(ControlKind.PLUS_PAUSE, 0.64f, 0.12f, 0.10f),
-                ControlPlacement(ControlKind.MINUS_SENSE, 0.36f, 0.12f, 0.10f)
+                ControlPlacement(ControlKind.CAMERA_DPAD, 0.15f, 0.74f, 0.26f),
+                ControlPlacement(ControlKind.MINUS_SENSE, 0.10f, 0.15f, 0.11f),
+                ControlPlacement(ControlKind.PLUS_PAUSE, 0.90f, 0.15f, 0.11f),
+                ControlPlacement(ControlKind.JUMP_A, 0.88f, 0.75f, 0.16f),
+                ControlPlacement(ControlKind.ATTACK_B, 0.74f, 0.80f, 0.14f),
+                ControlPlacement(ControlKind.BTN_1, 0.88f, 0.52f, 0.12f),
+                ControlPlacement(ControlKind.BTN_2, 0.75f, 0.56f, 0.12f)
             )
             WrapperDynamicHudController.HudMode.CUTSCENE -> listOf(
-                ControlPlacement(ControlKind.PLUS_PAUSE, 0.90f, 0.12f, 0.10f)
+                ControlPlacement(ControlKind.PLUS_PAUSE, 0.90f, 0.12f, 0.11f)
             )
         }
     }
 
     private fun prefs(context: Context) =
-        context.getSharedPreferences("spidey_hud_layouts", Context.MODE_PRIVATE)
+        context.getSharedPreferences("spidey_hud_layouts_v2", Context.MODE_PRIVATE)
 
     fun getModeLayout(context: Context, mode: WrapperDynamicHudController.HudMode): MutableList<ControlPlacement> {
         val raw = prefs(context).getString("layout_${mode.name}", null)

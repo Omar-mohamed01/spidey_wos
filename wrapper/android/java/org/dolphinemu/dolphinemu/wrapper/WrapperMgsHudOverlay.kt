@@ -6,6 +6,8 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
+import android.os.Handler
+import android.os.Looper
 import android.view.MotionEvent
 import org.dolphinemu.dolphinemu.R
 import org.dolphinemu.dolphinemu.features.input.model.InputOverrider
@@ -16,17 +18,10 @@ import kotlin.math.hypot
 
 object WrapperMgsHudOverlay {
     private data class DrawableSet(
-        val redNormal: Int,
-        val redPressed: Int,
-        val blackNormal: Int,
-        val blackPressed: Int
+        val normal: Int,
+        val pressed: Int
     ) {
-        fun pick(blackSuit: Boolean, pressed: Boolean): Int = when {
-            blackSuit && pressed -> blackPressed
-            blackSuit -> blackNormal
-            pressed -> redPressed
-            else -> redNormal
-        }
+        fun pick(isPressed: Boolean): Int = if (isPressed) pressed else normal
     }
 
     private data class LiveButton(
@@ -65,92 +60,57 @@ object WrapperMgsHudOverlay {
 
     private val stickRangeSet = DrawableSet(
         R.drawable.spidey_main_stick_range_red_normal,
-        R.drawable.spidey_main_stick_range_red_pressed,
-        R.drawable.spidey_main_stick_range_black_normal,
-        R.drawable.spidey_main_stick_range_black_pressed
+        R.drawable.spidey_main_stick_range_red_pressed
     )
     private val stickThumbSet = DrawableSet(
         R.drawable.spidey_main_stick_thumb_red_normal,
-        R.drawable.spidey_main_stick_thumb_red_pressed,
-        R.drawable.spidey_main_stick_thumb_black_normal,
-        R.drawable.spidey_main_stick_thumb_black_pressed
+        R.drawable.spidey_main_stick_thumb_red_pressed
     )
     private val dpadSet = DrawableSet(
         R.drawable.spidey_camera_dpad_red_normal,
-        R.drawable.spidey_camera_dpad_red_pressed,
-        R.drawable.spidey_camera_dpad_black_normal,
-        R.drawable.spidey_camera_dpad_black_pressed
+        R.drawable.spidey_camera_dpad_red_pressed
     )
 
     private fun drawablesFor(kind: ControlKind): DrawableSet = when (kind) {
-        ControlKind.JUMP_A -> DrawableSet(
-            R.drawable.spidey_jump_a_red_normal, R.drawable.spidey_jump_a_red_pressed,
-            R.drawable.spidey_jump_a_black_normal, R.drawable.spidey_jump_a_black_pressed
-        )
-        ControlKind.ATTACK_B -> DrawableSet(
-            R.drawable.spidey_attack_b_red_normal, R.drawable.spidey_attack_b_red_pressed,
-            R.drawable.spidey_attack_b_black_normal, R.drawable.spidey_attack_b_black_pressed
-        )
-        ControlKind.WEB_SWING -> DrawableSet(
-            R.drawable.spidey_web_swing_red_normal, R.drawable.spidey_web_swing_red_pressed,
-            R.drawable.spidey_web_swing_black_normal, R.drawable.spidey_web_swing_black_pressed
-        )
-        ControlKind.WEB_STRIKE -> DrawableSet(
-            R.drawable.spidey_web_strike_red_normal, R.drawable.spidey_web_strike_red_pressed,
-            R.drawable.spidey_web_strike_black_normal, R.drawable.spidey_web_strike_black_pressed
-        )
-        ControlKind.SHAKE_X -> DrawableSet(
-            R.drawable.spidey_shake_x_red_normal, R.drawable.spidey_shake_x_red_pressed,
-            R.drawable.spidey_shake_x_black_normal, R.drawable.spidey_shake_x_black_pressed
-        )
-        ControlKind.WEB_SHOOT_Z -> DrawableSet(
-            R.drawable.spidey_web_shoot_z_red_normal, R.drawable.spidey_web_shoot_z_red_pressed,
-            R.drawable.spidey_web_shoot_z_black_normal, R.drawable.spidey_web_shoot_z_black_pressed
-        )
-        ControlKind.WALL_CRAWL_C -> DrawableSet(
-            R.drawable.spidey_wall_crawl_c_red_normal, R.drawable.spidey_wall_crawl_c_red_pressed,
-            R.drawable.spidey_wall_crawl_c_black_normal, R.drawable.spidey_wall_crawl_c_black_pressed
-        )
-        ControlKind.LOCK_ON -> DrawableSet(
-            R.drawable.spidey_lock_on_red_normal, R.drawable.spidey_lock_on_red_pressed,
-            R.drawable.spidey_lock_on_black_normal, R.drawable.spidey_lock_on_black_pressed
-        )
-        ControlKind.SUIT_SWAP -> DrawableSet(
-            R.drawable.spidey_suit_swap_red_normal, R.drawable.spidey_suit_swap_red_pressed,
-            R.drawable.spidey_suit_swap_black_normal, R.drawable.spidey_suit_swap_black_pressed
-        )
-        ControlKind.PLUS_PAUSE -> DrawableSet(
-            R.drawable.spidey_plus_pause_red_normal, R.drawable.spidey_plus_pause_red_pressed,
-            R.drawable.spidey_plus_pause_black_normal, R.drawable.spidey_plus_pause_black_pressed
-        )
-        ControlKind.MINUS_SENSE -> DrawableSet(
-            R.drawable.spidey_minus_sense_red_normal, R.drawable.spidey_minus_sense_red_pressed,
-            R.drawable.spidey_minus_sense_black_normal, R.drawable.spidey_minus_sense_black_pressed
-        )
-        ControlKind.BTN_1 -> DrawableSet(
-            R.drawable.spidey_btn_1_red_normal, R.drawable.spidey_btn_1_red_pressed,
-            R.drawable.spidey_btn_1_black_normal, R.drawable.spidey_btn_1_black_pressed
-        )
-        ControlKind.BTN_2 -> DrawableSet(
-            R.drawable.spidey_btn_2_red_normal, R.drawable.spidey_btn_2_red_pressed,
-            R.drawable.spidey_btn_2_black_normal, R.drawable.spidey_btn_2_black_pressed
-        )
+        ControlKind.JUMP_A -> DrawableSet(R.drawable.spidey_jump_a_red_normal, R.drawable.spidey_jump_a_red_pressed)
+        ControlKind.ATTACK_B -> DrawableSet(R.drawable.spidey_attack_b_red_normal, R.drawable.spidey_attack_b_red_pressed)
+        ControlKind.WEB_SWING -> DrawableSet(R.drawable.spidey_web_swing_red_normal, R.drawable.spidey_web_swing_red_pressed)
+        ControlKind.WEB_STRIKE -> DrawableSet(R.drawable.spidey_web_strike_red_normal, R.drawable.spidey_web_strike_red_pressed)
+        ControlKind.SHAKE_X -> DrawableSet(R.drawable.spidey_shake_x_red_normal, R.drawable.spidey_shake_x_red_pressed)
+        ControlKind.WEB_SHOOT_Z -> DrawableSet(R.drawable.spidey_web_shoot_z_red_normal, R.drawable.spidey_web_shoot_z_red_pressed)
+        ControlKind.WALL_CRAWL_C -> DrawableSet(R.drawable.spidey_wall_crawl_c_red_normal, R.drawable.spidey_wall_crawl_c_red_pressed)
+        ControlKind.LOCK_ON -> DrawableSet(R.drawable.spidey_lock_on_red_normal, R.drawable.spidey_lock_on_red_pressed)
+        ControlKind.SUIT_SWAP -> DrawableSet(R.drawable.spidey_suit_swap_red_normal, R.drawable.spidey_suit_swap_red_pressed)
+        ControlKind.PLUS_PAUSE -> DrawableSet(R.drawable.spidey_plus_pause_red_normal, R.drawable.spidey_plus_pause_red_pressed)
+        ControlKind.MINUS_SENSE -> DrawableSet(R.drawable.spidey_minus_sense_red_normal, R.drawable.spidey_minus_sense_red_pressed)
+        ControlKind.BTN_1 -> DrawableSet(R.drawable.spidey_btn_1_red_normal, R.drawable.spidey_btn_1_red_pressed)
+        ControlKind.BTN_2 -> DrawableSet(R.drawable.spidey_btn_2_red_normal, R.drawable.spidey_btn_2_red_pressed)
         else -> dpadSet
     }
 
     private val bitmapCache = HashMap<Int, Bitmap>()
     private val imgPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var swingReleaseRunnable: Runnable? = null
 
     private var lastMode: WrapperDynamicHudController.HudMode? = null
     private var activeButtons: List<LiveButton> = emptyList()
     private var activeStick: LiveStick? = null
     private var activeDpad: LiveDpad? = null
 
+    // Right-side touch-swipe camera (replaces on-screen camera D-Pad during gameplay)
+    private var cameraPointerId: Int = -1
+    private var cameraAnchorX: Float = 0f
+    private var cameraAnchorY: Float = 0f
+    private var cameraActiveDir: String = ""
+    private var lastViewWidth: Int = 0
+
     fun invalidateLayout() {
         lastMode = null
         activeButtons = emptyList()
         activeStick = null
         activeDpad = null
+        clearSwipeCamera()
     }
 
     private fun bmp(context: Context, resId: Int): Bitmap {
@@ -206,12 +166,17 @@ object WrapperMgsHudOverlay {
             }
         }
 
+        if (dpad != null) {
+            clearSwipeCamera()
+        }
+
         activeButtons = btns
         activeStick = stick
         activeDpad = dpad
     }
 
     fun onDraw(context: Context, canvas: Canvas, width: Int, height: Int) {
+        lastViewWidth = width
         WrapperDynamicHudController.tick(context)
         val mode = WrapperDynamicHudController.currentMode
         if (mode != lastMode || (activeButtons.isEmpty() && activeStick == null && activeDpad == null)) {
@@ -221,19 +186,18 @@ object WrapperMgsHudOverlay {
 
         val w = width.toFloat()
         val h = height.toFloat()
-        val blackSuit = WrapperDynamicHudController.suitIsBlack
 
         activeStick?.let { st ->
             st.cx = st.cxRatio * w
             st.cy = st.cyRatio * h
             st.radius = st.radiusH * h
             val rangeRect = RectF(st.cx - st.radius, st.cy - st.radius, st.cx + st.radius, st.cy + st.radius)
-            canvas.drawBitmap(bmp(context, stickRangeSet.pick(blackSuit, false)), null, rangeRect, imgPaint)
+            canvas.drawBitmap(bmp(context, stickRangeSet.pick(false)), null, rangeRect, imgPaint)
             val thumbR = st.radius * 0.48f
             val tx = st.cx + st.xVal * st.radius * 0.65f
             val ty = st.cy - st.yVal * st.radius * 0.65f
             val thumbRect = RectF(tx - thumbR, ty - thumbR, tx + thumbR, ty + thumbR)
-            canvas.drawBitmap(bmp(context, stickThumbSet.pick(blackSuit, st.pointerId != -1)), null, thumbRect, imgPaint)
+            canvas.drawBitmap(bmp(context, stickThumbSet.pick(st.pointerId != -1)), null, thumbRect, imgPaint)
         }
 
         activeDpad?.let { dp ->
@@ -241,7 +205,7 @@ object WrapperMgsHudOverlay {
             val cx = dp.cxRatio * w
             val cy = dp.cyRatio * h
             dp.rect.set(cx - half, cy - half, cx + half, cy + half)
-            canvas.drawBitmap(bmp(context, dpadSet.pick(blackSuit, dp.pointerId != -1)), null, dp.rect, imgPaint)
+            canvas.drawBitmap(bmp(context, dpadSet.pick(dp.pointerId != -1)), null, dp.rect, imgPaint)
         }
 
         for (btn in activeButtons) {
@@ -250,12 +214,13 @@ object WrapperMgsHudOverlay {
             val cy = btn.cyRatio * h
             val r = sz / 2f
             btn.rect.set(cx - r, cy - r, cx + r, cy + r)
-            val resId = btn.drawables.pick(blackSuit, btn.pointerId != -1)
+            val resId = btn.drawables.pick(btn.pointerId != -1)
             canvas.drawBitmap(bmp(context, resId), null, btn.rect, imgPaint)
         }
     }
 
     fun onTouch(context: Context, event: MotionEvent, controllerIndex: Int = 0, width: Int = 0, height: Int = 0): Boolean {
+        val viewW = if (width > 0) width else lastViewWidth
         val action = event.actionMasked
         val idx = event.actionIndex
         val pointerId = event.getPointerId(idx)
@@ -285,6 +250,14 @@ object WrapperMgsHudOverlay {
                         return true
                     }
                 }
+                // Right-half screen swipe controls camera when no on-screen D-Pad is shown
+                if (activeDpad == null && cameraPointerId == -1 && viewW > 0 && x >= viewW * 0.45f) {
+                    cameraPointerId = pointerId
+                    cameraAnchorX = x
+                    cameraAnchorY = y
+                    cameraActiveDir = ""
+                    return true
+                }
             }
             MotionEvent.ACTION_MOVE -> {
                 var handled = false
@@ -303,6 +276,10 @@ object WrapperMgsHudOverlay {
                             updateDpad(dp, x, y)
                             handled = true
                         }
+                    }
+                    if (cameraPointerId == pid) {
+                        updateSwipeCamera(x, y)
+                        handled = true
                     }
                 }
                 if (handled) return true
@@ -331,6 +308,10 @@ object WrapperMgsHudOverlay {
                         return true
                     }
                 }
+                if (cameraPointerId == pointerId) {
+                    clearSwipeCamera()
+                    return true
+                }
             }
         }
         return false
@@ -357,32 +338,76 @@ object WrapperMgsHudOverlay {
         }
         if (dir == dp.activeDir) return
         dp.activeDir = dir
+        applyDpadDirection(dir)
+    }
+
+    private fun clearDpad(dp: LiveDpad) {
+        dp.pointerId = -1
+        dp.activeDir = ""
+        applyDpadDirection("")
+    }
+
+    private fun updateSwipeCamera(x: Float, y: Float) {
+        val dx = x - cameraAnchorX
+        val dy = y - cameraAnchorY
+        val deadzone = 18f
+        val dir = if (hypot(dx, dy) < deadzone) {
+            ""
+        } else if (abs(dx) > abs(dy)) {
+            if (dx > 0) "RIGHT" else "LEFT"
+        } else {
+            if (dy > 0) "DOWN" else "UP"
+        }
+        if (dir == cameraActiveDir) return
+        cameraActiveDir = dir
+        applyDpadDirection(dir)
+    }
+
+    private fun clearSwipeCamera() {
+        cameraPointerId = -1
+        cameraActiveDir = ""
+        if (activeDpad == null) {
+            applyDpadDirection("")
+        }
+    }
+
+    private fun applyDpadDirection(dir: String) {
         InputOverrider.setControlState(0, ControlId.WIIMOTE_DPAD_UP, if (dir == "UP") 1.0 else 0.0)
         InputOverrider.setControlState(0, ControlId.WIIMOTE_DPAD_DOWN, if (dir == "DOWN") 1.0 else 0.0)
         InputOverrider.setControlState(0, ControlId.WIIMOTE_DPAD_LEFT, if (dir == "LEFT") 1.0 else 0.0)
         InputOverrider.setControlState(0, ControlId.WIIMOTE_DPAD_RIGHT, if (dir == "RIGHT") 1.0 else 0.0)
     }
 
-    private fun clearDpad(dp: LiveDpad) {
-        dp.pointerId = -1
-        dp.activeDir = ""
-        InputOverrider.setControlState(0, ControlId.WIIMOTE_DPAD_UP, 0.0)
-        InputOverrider.setControlState(0, ControlId.WIIMOTE_DPAD_DOWN, 0.0)
-        InputOverrider.setControlState(0, ControlId.WIIMOTE_DPAD_LEFT, 0.0)
-        InputOverrider.setControlState(0, ControlId.WIIMOTE_DPAD_RIGHT, 0.0)
-    }
-
     private fun setButtonState(kind: ControlKind, pressed: Boolean) {
         val v = if (pressed) 1.0 else 0.0
         if (kind == ControlKind.WEB_SWING) {
-            InputOverrider.setControlState(0, ControlId.WIIMOTE_SWING_DOWN, v)
-            InputOverrider.setControlState(0, ControlId.WIIMOTE_SWING_FORWARD, if (pressed) 0.7 else 0.0)
+            swingReleaseRunnable?.let { mainHandler.removeCallbacks(it) }
+            swingReleaseRunnable = null
+            if (pressed) {
+                InputOverrider.setControlState(0, ControlId.WIIMOTE_SWING_DOWN, 1.0)
+                InputOverrider.setControlState(0, ControlId.WIIMOTE_SWING_FORWARD, 0.7)
+            } else {
+                InputOverrider.setControlState(0, ControlId.WIIMOTE_SWING_DOWN, 0.0)
+                InputOverrider.setControlState(0, ControlId.WIIMOTE_SWING_FORWARD, 0.0)
+                // Tap A briefly on release so Spider-Man lets go of the web immediately
+                val jumpHeld = activeButtons.any { it.kind == ControlKind.JUMP_A && it.pointerId != -1 }
+                if (!jumpHeld) {
+                    InputOverrider.setControlState(0, ControlId.WIIMOTE_A_BUTTON, 1.0)
+                    val r = Runnable {
+                        val stillHeld = activeButtons.any { it.kind == ControlKind.JUMP_A && it.pointerId != -1 }
+                        if (!stillHeld) {
+                            InputOverrider.setControlState(0, ControlId.WIIMOTE_A_BUTTON, 0.0)
+                        }
+                    }
+                    swingReleaseRunnable = r
+                    mainHandler.postDelayed(r, 65L)
+                }
+            }
             return
         }
         val controlId = when (kind) {
             ControlKind.JUMP_A -> ControlId.WIIMOTE_A_BUTTON
             ControlKind.ATTACK_B -> ControlId.WIIMOTE_B_BUTTON
-            ControlKind.WEB_SWING -> ControlId.WIIMOTE_SWING_DOWN
             ControlKind.WEB_STRIKE -> ControlId.WIIMOTE_SWING_LEFT
             ControlKind.SHAKE_X -> ControlId.WIIMOTE_SHAKE_X
             ControlKind.WEB_SHOOT_Z -> ControlId.NUNCHUK_Z_BUTTON
