@@ -558,12 +558,13 @@ def patch_wii_motion_overrider() -> None:
                 "  WIIMOTE_SWING_LEFT = 57,\n"
                 "  WIIMOTE_SHAKE_X = 58,\n"
                 "  NUNCHUK_SWING_DOWN = 59,\n"
-                "  NUNCHUK_SWING_LEFT = 60,",
+                "  NUNCHUK_SWING_LEFT = 60,\n"
+                "  WIIMOTE_SWING_FORWARD = 61,",
                 1,
             )
             h_src = h_src.replace(
                 "  LAST_WII_CONTROL = CLASSIC_RIGHT_STICK_Y,",
-                "  LAST_WII_CONTROL = NUNCHUK_SWING_LEFT,",
+                "  LAST_WII_CONTROL = WIIMOTE_SWING_FORWARD,",
                 1,
             )
             io_h.write_text(h_src, encoding="utf-8")
@@ -576,6 +577,7 @@ def patch_wii_motion_overrider() -> None:
                 "    {{WiimoteEmu::Wiimote::DPAD_GROUP, DIRECTION_RIGHT}, ControlID::WIIMOTE_DPAD_RIGHT},",
                 "    {{WiimoteEmu::Wiimote::DPAD_GROUP, DIRECTION_RIGHT}, ControlID::WIIMOTE_DPAD_RIGHT},\n"
                 '    {{"Swing", DIRECTION_DOWN}, ControlID::WIIMOTE_SWING_DOWN},\n'
+                '    {{"Swing", "Forward"}, ControlID::WIIMOTE_SWING_FORWARD},\n'
                 '    {{"Swing", DIRECTION_LEFT}, ControlID::WIIMOTE_SWING_LEFT},\n'
                 '    {{"Shake", "X"}, ControlID::WIIMOTE_SHAKE_X},',
                 1,
@@ -604,7 +606,8 @@ def patch_wii_motion_overrider() -> None:
                 "        const val WIIMOTE_SWING_LEFT = 57\n"
                 "        const val WIIMOTE_SHAKE_X = 58\n"
                 "        const val NUNCHUK_SWING_DOWN = 59\n"
-                "        const val NUNCHUK_SWING_LEFT = 60",
+                "        const val NUNCHUK_SWING_LEFT = 60\n"
+                "        const val WIIMOTE_SWING_FORWARD = 61",
                 1,
             )
             io_kt.write_text(k_src, encoding="utf-8")
@@ -758,6 +761,16 @@ Shake::StateData Shake::GetState(bool adjusted, const InputOverrideFunction& ove
                 "                  const ControllerEmu::InputOverrideFunction& override_func)\n"
                 "{\n"
                 "  const auto input_state = swing_group->GetState(true, override_func);",
+                1,
+            )
+            dc = dc.replace(
+                "  const float max_distance = swing_group->GetMaxDistance();",
+                "  const float max_distance = swing_group->GetMaxDistance() * (override_func ? 1.5f : 1.0f);",
+                1,
+            )
+            dc = dc.replace(
+                "      Common::Vec3{1, 1, 1} * float(swing_group->GetSpeed()), target_dist / max_distance);",
+                "      Common::Vec3{1, 1, 1} * float(swing_group->GetSpeed() * (override_func ? 0.65 : 1.0)), target_dist / max_distance);",
                 1,
             )
             dyn_cpp.write_text(dc, encoding="utf-8")

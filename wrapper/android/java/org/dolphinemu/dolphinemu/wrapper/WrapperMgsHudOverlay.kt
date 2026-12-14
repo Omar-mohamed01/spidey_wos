@@ -374,6 +374,11 @@ object WrapperMgsHudOverlay {
 
     private fun setButtonState(kind: ControlKind, pressed: Boolean) {
         val v = if (pressed) 1.0 else 0.0
+        if (kind == ControlKind.WEB_SWING) {
+            InputOverrider.setControlState(0, ControlId.WIIMOTE_SWING_DOWN, v)
+            InputOverrider.setControlState(0, ControlId.WIIMOTE_SWING_FORWARD, if (pressed) 0.7 else 0.0)
+            return
+        }
         val controlId = when (kind) {
             ControlKind.JUMP_A -> ControlId.WIIMOTE_A_BUTTON
             ControlKind.ATTACK_B -> ControlId.WIIMOTE_B_BUTTON
