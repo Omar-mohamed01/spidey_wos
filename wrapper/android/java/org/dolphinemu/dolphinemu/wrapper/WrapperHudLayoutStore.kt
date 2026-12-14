@@ -32,25 +32,37 @@ object WrapperHudLayoutStore {
         var sizeH: Float
     )
 
-    private val stickDef = R.drawable.gcwii_joystick_range
-    private val stickPrs = R.drawable.gcwii_joystick_pressed
-
     val catalog: List<CatalogEntry> = listOf(
-        CatalogEntry(ControlKind.MAIN_STICK, "Nunchuk Stick (Move)", "", 0.30f, 1f, stickDef, stickPrs),
-        CatalogEntry(ControlKind.CAMERA_DPAD, "Menu D-Pad", "DPAD", 0.24f, 1f, stickDef, stickPrs),
-        CatalogEntry(ControlKind.JUMP_A, "A - Jump / Boost", "JUMP", 0.15f, 1f, stickDef, stickPrs),
-        CatalogEntry(ControlKind.ATTACK_B, "B - Melee Attack", "ATTACK", 0.17f, 1f, stickDef, stickPrs),
-        CatalogEntry(ControlKind.WEB_SWING, "Swing Down - Web-Swing", "SWING", 0.15f, 1f, stickDef, stickPrs),
-        CatalogEntry(ControlKind.WEB_STRIKE, "Swing Left - Web-Strike", "STRIKE", 0.14f, 1f, stickDef, stickPrs),
-        CatalogEntry(ControlKind.SHAKE_X, "Shake - Break Grab", "SHAKE", 0.12f, 1f, stickDef, stickPrs),
-        CatalogEntry(ControlKind.WEB_SHOOT_Z, "Z - Web-Shoot / Grab", "WEB", 0.13f, 1f, stickDef, stickPrs),
-        CatalogEntry(ControlKind.WALL_CRAWL_C, "C - Wall Crawl / Sprint", "WALL", 0.12f, 1f, stickDef, stickPrs),
-        CatalogEntry(ControlKind.LOCK_ON, "Nunchuk Down - Lock-On", "LOCK", 0.13f, 1f, stickDef, stickPrs),
-        CatalogEntry(ControlKind.SUIT_SWAP, "Nunchuk Left - Suit Swap", "SUIT", 0.12f, 1f, stickDef, stickPrs),
-        CatalogEntry(ControlKind.PLUS_PAUSE, "+ Pause / Map", "PAUSE", 0.11f, 1f, stickDef, stickPrs),
-        CatalogEntry(ControlKind.MINUS_SENSE, "- Spider-Sense", "SENSE", 0.11f, 1f, stickDef, stickPrs),
-        CatalogEntry(ControlKind.BTN_1, "1 - Start / Confirm", "1", 0.11f, 1f, stickDef, stickPrs),
-        CatalogEntry(ControlKind.BTN_2, "2 - Extra", "2", 0.11f, 1f, stickDef, stickPrs)
+        CatalogEntry(ControlKind.MAIN_STICK, "Nunchuk Stick (Move)", "", 0.30f, 1f,
+            R.drawable.spidey_main_stick_range_red_normal, R.drawable.spidey_main_stick_range_red_pressed),
+        CatalogEntry(ControlKind.CAMERA_DPAD, "Menu D-Pad", "DPAD", 0.24f, 1f,
+            R.drawable.spidey_camera_dpad_red_normal, R.drawable.spidey_camera_dpad_red_pressed),
+        CatalogEntry(ControlKind.JUMP_A, "A - Jump / Boost", "JUMP", 0.15f, 1f,
+            R.drawable.spidey_jump_a_red_normal, R.drawable.spidey_jump_a_red_pressed),
+        CatalogEntry(ControlKind.ATTACK_B, "B - Melee Attack", "ATTACK", 0.17f, 1f,
+            R.drawable.spidey_attack_b_red_normal, R.drawable.spidey_attack_b_red_pressed),
+        CatalogEntry(ControlKind.WEB_SWING, "Swing Down - Web-Swing", "SWING", 0.15f, 1f,
+            R.drawable.spidey_web_swing_red_normal, R.drawable.spidey_web_swing_red_pressed),
+        CatalogEntry(ControlKind.WEB_STRIKE, "Swing Left - Web-Strike", "STRIKE", 0.14f, 1f,
+            R.drawable.spidey_web_strike_red_normal, R.drawable.spidey_web_strike_red_pressed),
+        CatalogEntry(ControlKind.SHAKE_X, "Shake - Break Grab", "SHAKE", 0.12f, 1f,
+            R.drawable.spidey_shake_x_red_normal, R.drawable.spidey_shake_x_red_pressed),
+        CatalogEntry(ControlKind.WEB_SHOOT_Z, "Z - Web-Shoot / Grab", "WEB", 0.13f, 1f,
+            R.drawable.spidey_web_shoot_z_red_normal, R.drawable.spidey_web_shoot_z_red_pressed),
+        CatalogEntry(ControlKind.WALL_CRAWL_C, "C - Wall Crawl / Sprint", "WALL", 0.12f, 1f,
+            R.drawable.spidey_wall_crawl_c_red_normal, R.drawable.spidey_wall_crawl_c_red_pressed),
+        CatalogEntry(ControlKind.LOCK_ON, "Nunchuk Down - Lock-On", "LOCK", 0.13f, 1f,
+            R.drawable.spidey_lock_on_red_normal, R.drawable.spidey_lock_on_red_pressed),
+        CatalogEntry(ControlKind.SUIT_SWAP, "Nunchuk Left - Suit Swap", "SUIT", 0.12f, 1f,
+            R.drawable.spidey_suit_swap_red_normal, R.drawable.spidey_suit_swap_red_pressed),
+        CatalogEntry(ControlKind.PLUS_PAUSE, "+ Pause / Map", "PAUSE", 0.11f, 1f,
+            R.drawable.spidey_plus_pause_red_normal, R.drawable.spidey_plus_pause_red_pressed),
+        CatalogEntry(ControlKind.MINUS_SENSE, "- Spider-Sense", "SENSE", 0.11f, 1f,
+            R.drawable.spidey_minus_sense_red_normal, R.drawable.spidey_minus_sense_red_pressed),
+        CatalogEntry(ControlKind.BTN_1, "1 - Start / Confirm", "1", 0.11f, 1f,
+            R.drawable.spidey_btn_1_red_normal, R.drawable.spidey_btn_1_red_pressed),
+        CatalogEntry(ControlKind.BTN_2, "2 - Extra", "2", 0.11f, 1f,
+            R.drawable.spidey_btn_2_red_normal, R.drawable.spidey_btn_2_red_pressed)
     )
 
     fun entryFor(kind: ControlKind): CatalogEntry =

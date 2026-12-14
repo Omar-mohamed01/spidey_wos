@@ -17,6 +17,7 @@ import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.Spinner
@@ -28,7 +29,6 @@ import org.dolphinemu.dolphinemu.R
 import org.dolphinemu.dolphinemu.wrapper.WrapperDynamicHudController.HudMode
 import org.dolphinemu.dolphinemu.wrapper.WrapperHudLayoutStore.ControlKind
 import org.dolphinemu.dolphinemu.wrapper.WrapperHudLayoutStore.ControlPlacement
-import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -37,18 +37,17 @@ class WrapperHudEditorActivity : AppCompatActivity() {
     private val editableModes = listOf(
         HudMode.FREE_ROAM,
         HudMode.COMBAT,
-                HudMode.MENU,
+        HudMode.MENU,
         HudMode.CUTSCENE
     )
     private val modeLabels = listOf(
-        "1) Exploration",
-        "2) Armed / 1st-P",
-        "3) Wall / Hang",
-        "4) Codec / Menus",
-        "5) Cutscene"
+        "1) Free Roam",
+        "2) Combat / Action",
+        "3) Menus",
+        "4) Cutscene"
     )
 
-    private var currentMode: HudMode = HudMode.FREE_ROAM
+    private var currentMode: HudMode = HudMode.COMBAT
     private var currentItems: MutableList<ControlPlacement> = mutableListOf()
     private var selectedIndex: Int = -1
 
@@ -69,11 +68,29 @@ class WrapperHudEditorActivity : AppCompatActivity() {
             }
         }
 
+    private val importLayoutLauncher =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) {
+                try {
+                    val json = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: ""
+                    if (WrapperHudLayoutStore.importAllLayoutsJson(this, json)) {
+                        loadMode(currentMode)
+                        WrapperMgsHudOverlay.invalidateLayout()
+                        Toast.makeText(this, "Imported HUD layout JSON!", Toast.LENGTH_LONG).show()
+                    } else {
+                        Toast.makeText(this, "Invalid HUD layout JSON file.", Toast.LENGTH_LONG).show()
+                    }
+                } catch (e: Exception) {
+                    Toast.makeText(this, "Import failed: ${e.message}", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         val root = FrameLayout(this).apply {
-            setBackgroundColor(Color.parseColor("#111316"))
+            setBackgroundColor(Color.parseColor("#0B0D12"))
         }
 
         canvasView = HudEditorCanvasView(this)
@@ -82,16 +99,20 @@ class WrapperHudEditorActivity : AppCompatActivity() {
             FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         )
 
-        // Compact top toolbar
+        // Compact top toolbar (horizontally scrollable so buttons never clip on narrow screens)
+        val barScroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            setBackgroundColor(Color.parseColor("#D90B0D12"))
+        }
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setBackgroundColor(Color.parseColor("#CC111316"))
             setPadding(16, 10, 16, 10)
         }
 
         val spnMode = Spinner(this).apply {
             adapter = ArrayAdapter(this@WrapperHudEditorActivity, android.R.layout.simple_spinner_dropdown_item, modeLabels)
+            setSelection(1) // Default to Combat / Action (active gameplay layout)
             onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
                 override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) {
                     saveCurrent()
@@ -100,15 +121,16 @@ class WrapperHudEditorActivity : AppCompatActivity() {
                 override fun onNothingSelected(p: AdapterView<*>?) {}
             }
         }
-        bar.addView(spnMode, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.3f))
+        bar.addView(spnMode, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
         fun mkBtn(label: String, bgHex: String, onClick: () -> Unit): Button {
             return Button(this).apply {
                 text = label
                 textSize = 11f
+                isAllCaps = false
                 setTextColor(Color.WHITE)
                 setBackgroundColor(Color.parseColor(bgHex))
-                setPadding(14, 6, 14, 6)
+                setPadding(18, 6, 18, 6)
                 setOnClickListener { onClick() }
             }
         }
@@ -117,22 +139,24 @@ class WrapperHudEditorActivity : AppCompatActivity() {
             marginStart = 8
         }
 
-        bar.addView(mkBtn("+ Add", "#232830") { showAddDialog() }, lpBtn)
+        bar.addView(mkBtn("+ Add", "#1E2432") { showAddDialog() }, lpBtn)
         bar.addView(mkBtn("Delete", "#8B1A24") { deleteSelected() }, lpBtn)
-        bar.addView(mkBtn("Reset", "#232830") {
+        bar.addView(mkBtn("Reset", "#1E2432") {
             WrapperHudLayoutStore.resetModeLayout(this, currentMode)
             loadMode(currentMode)
             Toast.makeText(this, "Mode reset to default", Toast.LENGTH_SHORT).show()
         }, lpBtn)
-        bar.addView(mkBtn("Export Layout", "#232830") { exportLayout() }, lpBtn)
-        bar.addView(mkBtn("Save & Exit", "#C91E2B") {
+        bar.addView(mkBtn("Export", "#1E2432") { exportLayout() }, lpBtn)
+        bar.addView(mkBtn("Import", "#1E2432") { importLayoutLauncher.launch(arrayOf("application/json", "*/*")) }, lpBtn)
+        bar.addView(mkBtn("Save & Exit", "#D61C2E") {
             saveCurrent()
             WrapperMgsHudOverlay.invalidateLayout()
             finish()
         }, lpBtn)
 
+        barScroll.addView(bar)
         root.addView(
-            bar,
+            barScroll,
             FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP)
         )
 
@@ -140,12 +164,12 @@ class WrapperHudEditorActivity : AppCompatActivity() {
         val bottomBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setBackgroundColor(Color.parseColor("#CC111316"))
+            setBackgroundColor(Color.parseColor("#D90B0D12"))
             setPadding(20, 8, 20, 8)
         }
         txtSelected = TextView(this).apply {
             text = "Tap a button to drag or resize"
-            setTextColor(Color.parseColor("#F2F4F7"))
+            setTextColor(Color.parseColor("#F4F6FA"))
             textSize = 12f
         }
         seekSize = SeekBar(this).apply {
@@ -154,6 +178,7 @@ class WrapperHudEditorActivity : AppCompatActivity() {
                 override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {
                     if (fromUser && selectedIndex in currentItems.indices) {
                         currentItems[selectedIndex].sizeH = 0.06f + progress * 0.01f
+                        updateSelectionUi()
                         canvasView.invalidate()
                     }
                 }
@@ -161,8 +186,8 @@ class WrapperHudEditorActivity : AppCompatActivity() {
                 override fun onStopTrackingTouch(sb: SeekBar?) { saveCurrent() }
             })
         }
-        bottomBar.addView(txtSelected, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        bottomBar.addView(seekSize, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.4f))
+        bottomBar.addView(txtSelected, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.1f))
+        bottomBar.addView(seekSize, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.3f))
 
         root.addView(
             bottomBar,
@@ -170,7 +195,7 @@ class WrapperHudEditorActivity : AppCompatActivity() {
         )
 
         setContentView(root)
-        loadMode(HudMode.FREE_ROAM)
+        loadMode(HudMode.COMBAT)
     }
 
     private fun loadMode(mode: HudMode) {
@@ -191,10 +216,11 @@ class WrapperHudEditorActivity : AppCompatActivity() {
         if (selectedIndex in currentItems.indices) {
             val item = currentItems[selectedIndex]
             val entry = WrapperHudLayoutStore.entryFor(item.kind)
-            txtSelected.text = "Selected: ${entry.label}"
+            val pct = (item.sizeH * 100).toInt()
+            txtSelected.text = "${entry.label} ($pct%)"
             seekSize.progress = ((item.sizeH - 0.06f) / 0.01f).toInt().coerceIn(0, 30)
         } else {
-            txtSelected.text = "No button selected"
+            txtSelected.text = "Tap a button to drag or resize"
         }
     }
 
@@ -212,7 +238,7 @@ class WrapperHudEditorActivity : AppCompatActivity() {
         val entries = WrapperHudLayoutStore.catalog
         val names = entries.map { it.label }.toTypedArray()
         AlertDialog.Builder(this)
-            .setTitle("Add Button to Mode")
+            .setTitle("Add Button to ${modeLabels[editableModes.indexOf(currentMode).coerceAtLeast(0)]}")
             .setItems(names) { _, which ->
                 val chosen = entries[which]
                 currentItems.add(ControlPlacement(chosen.kind, 0.50f, 0.50f, chosen.defaultSizeH))
@@ -235,15 +261,17 @@ class WrapperHudEditorActivity : AppCompatActivity() {
         private val bmpCache = HashMap<Int, Bitmap>()
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         private val gridPaint = Paint().apply {
-            color = Color.parseColor("#22FFFFFF")
+            color = Color.parseColor("#20FFFFFF")
             strokeWidth = 2f
         }
         private val selPaint = Paint().apply {
-            color = Color.parseColor("#C91E2B")
+            color = Color.parseColor("#F22C3D")
             style = Paint.Style.STROKE
             strokeWidth = 5f
         }
         private var dragging = false
+        private var dragOffsetX = 0f
+        private var dragOffsetY = 0f
 
         private fun getBmp(resId: Int): Bitmap {
             return bmpCache.getOrPut(resId) { BitmapFactory.decodeResource(resources, resId) }
@@ -268,9 +296,9 @@ class WrapperHudEditorActivity : AppCompatActivity() {
 
                 canvas.drawBitmap(getBmp(entry.defRes), null, rect, paint)
                 if (item.kind == ControlKind.MAIN_STICK) {
-                    val tr = bw * 0.25f
+                    val tr = bw * 0.24f
                     val thumbRect = RectF(cx - tr, cy - tr, cx + tr, cy + tr)
-                    canvas.drawBitmap(getBmp(R.drawable.gcwii_joystick), null, thumbRect, paint)
+                    canvas.drawBitmap(getBmp(R.drawable.spidey_main_stick_thumb_red_normal), null, thumbRect, paint)
                 }
                 if (idx == selectedIndex) {
                     canvas.drawRect(rect, selPaint)
@@ -294,6 +322,8 @@ class WrapperHudEditorActivity : AppCompatActivity() {
                         if (rect.contains(event.x, event.y)) {
                             selectedIndex = i
                             dragging = true
+                            dragOffsetX = cx - event.x
+                            dragOffsetY = cy - event.y
                             updateSelectionUi()
                             invalidate()
                             return true
@@ -304,8 +334,10 @@ class WrapperHudEditorActivity : AppCompatActivity() {
 
                 MotionEvent.ACTION_MOVE -> {
                     if (dragging && selectedIndex in currentItems.indices) {
-                        currentItems[selectedIndex].cxRatio = (event.x / w).coerceIn(0.04f, 0.96f)
-                        currentItems[selectedIndex].cyRatio = (event.y / h).coerceIn(0.05f, 0.95f)
+                        val nx = (event.x + dragOffsetX) / w
+                        val ny = (event.y + dragOffsetY) / h
+                        currentItems[selectedIndex].cxRatio = nx.coerceIn(0.04f, 0.96f)
+                        currentItems[selectedIndex].cyRatio = ny.coerceIn(0.05f, 0.95f)
                         invalidate()
                         return true
                     }
