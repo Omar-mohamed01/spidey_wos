@@ -20,7 +20,11 @@ object WrapperAssets {
         context.getExternalFilesDir(null)?.absolutePath
     }
 
-    fun deployRiivolutionIfNeeded(context: Context, enabled: Boolean): String {
+    fun deployRiivolutionIfNeeded(context: Context, enabled: Boolean): String = runCatching {
+        deployRiivolutionIfNeededInternal(context, enabled)
+    }.getOrElse { "No Riivolution pack bundled" }
+
+    private fun deployRiivolutionIfNeededInternal(context: Context, enabled: Boolean): String {
         val userDir = safeUserDir(context) ?: return "UserDir not ready"
         val riivDir = File(userDir, "Load/Riivolution")
         val xmlDir = File(riivDir, "riivolution").apply { mkdirs() }
