@@ -33,11 +33,11 @@ class WrapperConfig(context: Context) {
         set(value) = prefs.edit().putBoolean("show_perf_stats", value).apply()
 
     var videoBackend: String
-        get() = prefs.getString("video_backend", "Vulkan") ?: "Vulkan"
+        get() = prefs.getString("video_backend", "OpenGL") ?: "OpenGL"
         set(value) = prefs.edit().putString("video_backend", value).apply()
 
     var internalResolution: Int
-        get() = prefs.getInt("internal_resolution", 2)
+        get() = prefs.getInt("internal_resolution", 1)
         set(value) = prefs.edit().putInt("internal_resolution", value).apply()
 
     var fpsLimit: String

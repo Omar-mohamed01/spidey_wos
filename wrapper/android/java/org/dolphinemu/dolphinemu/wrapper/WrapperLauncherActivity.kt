@@ -220,7 +220,6 @@ class WrapperLauncherActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
             WrapperIniWriter.applySettings(config)
-            WrapperDiscPatcher.ensureAutoDiscChangeConfig(this)
             val status = WrapperAssets.deployRiivolutionIfNeeded(this, config.arabicEnabled)
             txtRiivolutionStatus.text = status
             val useRiivolution = config.arabicEnabled && !isPatchedArIso(config.disc1Path)
