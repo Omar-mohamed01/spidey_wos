@@ -50,7 +50,7 @@ class WrapperConfig(context: Context) {
 
     // R3SE52 (Spider-Man: Web of Shadows USA) MEM1 addresses (3-mode Dynamic HUD)
     var addrInGame: Int
-        get() = prefs.getInt("addr_in_game", 0x807922cc.toInt())
+        get() = prefs.getInt("addr_in_game", 0x80791190.toInt())
         set(value) = prefs.edit().putInt("addr_in_game", value).apply()
 
     var addrCombatState: Int

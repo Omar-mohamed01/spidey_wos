@@ -74,6 +74,10 @@ object WrapperDynamicHudController {
     }
 
     private fun detectMode(config: WrapperConfig): HudMode {
+        if (config.addrCutsceneState != 0 && NativeLibrary.readGameMemoryU32(config.addrCutsceneState) != 0) {
+            return HudMode.CUTSCENE
+        }
+
         if (config.addrInGame == 0) {
             return HudMode.COMBAT
         }
@@ -85,10 +89,6 @@ object WrapperDynamicHudController {
 
         if (config.addrMenuState != 0 && NativeLibrary.readGameMemoryU32(config.addrMenuState) != 0) {
             return HudMode.MENU
-        }
-
-        if (config.addrCutsceneState != 0 && NativeLibrary.readGameMemoryU32(config.addrCutsceneState) != 0) {
-            return HudMode.CUTSCENE
         }
 
         return HudMode.COMBAT
