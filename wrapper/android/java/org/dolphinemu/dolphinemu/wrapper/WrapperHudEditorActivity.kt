@@ -35,16 +35,14 @@ import java.util.Locale
 
 class WrapperHudEditorActivity : AppCompatActivity() {
     private val editableModes = listOf(
-        HudMode.FREE_ROAM,
         HudMode.COMBAT,
         HudMode.MENU,
         HudMode.CUTSCENE
     )
     private val modeLabels = listOf(
-        "1) Free Roam",
-        "2) Combat / Action",
-        "3) Menus",
-        "4) Cutscene"
+        "1) Gameplay",
+        "2) Menus",
+        "3) Cutscene"
     )
 
     private var currentMode: HudMode = HudMode.COMBAT
@@ -112,7 +110,7 @@ class WrapperHudEditorActivity : AppCompatActivity() {
 
         val spnMode = Spinner(this).apply {
             adapter = ArrayAdapter(this@WrapperHudEditorActivity, android.R.layout.simple_spinner_dropdown_item, modeLabels)
-            setSelection(1) // Default to Combat / Action (active gameplay layout)
+            setSelection(0) // Default to Gameplay layout
             onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
                 override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) {
                     saveCurrent()

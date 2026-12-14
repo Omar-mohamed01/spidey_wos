@@ -48,9 +48,9 @@ class WrapperConfig(context: Context) {
         get() = prefs.getString("aspect_ratio", "16:9") ?: "16:9"
         set(value) = prefs.edit().putString("aspect_ratio", value).apply()
 
-    // R3SE52 (Spider-Man: Web of Shadows USA) MEM1 addresses (0 = not yet calibrated)
+    // R3SE52 (Spider-Man: Web of Shadows USA) MEM1 addresses (3-mode Dynamic HUD)
     var addrInGame: Int
-        get() = prefs.getInt("addr_in_game", 0)
+        get() = prefs.getInt("addr_in_game", 0x807922cc.toInt())
         set(value) = prefs.edit().putInt("addr_in_game", value).apply()
 
     var addrCombatState: Int
@@ -58,11 +58,11 @@ class WrapperConfig(context: Context) {
         set(value) = prefs.edit().putInt("addr_combat_state", value).apply()
 
     var addrMenuState: Int
-        get() = prefs.getInt("addr_menu_state", 0)
+        get() = prefs.getInt("addr_menu_state", 0x807920fc.toInt())
         set(value) = prefs.edit().putInt("addr_menu_state", value).apply()
 
     var addrCutsceneState: Int
-        get() = prefs.getInt("addr_cutscene_state", 0)
+        get() = prefs.getInt("addr_cutscene_state", 0x80792e8c.toInt())
         set(value) = prefs.edit().putInt("addr_cutscene_state", value).apply()
 
     var addrSuitState: Int

@@ -5,8 +5,8 @@ import android.os.SystemClock
 import org.dolphinemu.dolphinemu.NativeLibrary
 
 /**
- * Controls Dynamic HUD modes for Spider-Man: Web of Shadows (Wii - R3SE52)
- * using MEM1 RAM addresses, including Red/Black suit theme tracking.
+ * Controls 3-mode Dynamic HUD for Spider-Man: Web of Shadows (Wii - R3SE52)
+ * using MEM1 RAM addresses: Gameplay (COMBAT), Menus (MENU), and Cutscene (CUTSCENE).
  */
 object WrapperDynamicHudController {
     enum class HudMode {
@@ -47,7 +47,6 @@ object WrapperDynamicHudController {
             return true
         }
 
-        // If RAM addresses are not calibrated yet, keep full action HUD active
         if (config.addrInGame == 0) {
             currentMode = HudMode.COMBAT
             return true
@@ -59,23 +58,17 @@ object WrapperDynamicHudController {
             return true
         }
 
-        if (config.addrCutsceneState != 0 && NativeLibrary.readGameMemoryU8(config.addrCutsceneState) != 0) {
-            currentMode = HudMode.CUTSCENE
-            return true
-        }
-
-        if (config.addrMenuState != 0 && NativeLibrary.readGameMemoryU8(config.addrMenuState) != 0) {
+        if (config.addrMenuState != 0 && NativeLibrary.readGameMemoryU32(config.addrMenuState) != 0) {
             currentMode = HudMode.MENU
             return true
         }
 
-        if (config.addrSuitState != 0) {
-            suitIsBlack = NativeLibrary.readGameMemoryU8(config.addrSuitState) != 0
+        if (config.addrCutsceneState != 0 && NativeLibrary.readGameMemoryU32(config.addrCutsceneState) != 0) {
+            currentMode = HudMode.CUTSCENE
+            return true
         }
 
-        val inCombat = config.addrCombatState == 0 ||
-            NativeLibrary.readGameMemoryU8(config.addrCombatState) != 0
-        currentMode = if (inCombat) HudMode.COMBAT else HudMode.FREE_ROAM
+        currentMode = HudMode.COMBAT
         return true
     }
 
