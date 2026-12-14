@@ -92,6 +92,7 @@ object WrapperMgsHudOverlay {
     private val imgPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val mainHandler = Handler(Looper.getMainLooper())
     private var swingReleaseRunnable: Runnable? = null
+    private var cameraStopRunnable: Runnable? = null
 
     private var lastMode: WrapperDynamicHudController.HudMode? = null
     private var activeButtons: List<LiveButton> = emptyList()
@@ -188,6 +189,14 @@ object WrapperMgsHudOverlay {
         val h = height.toFloat()
 
         activeStick?.let { st ->
+            if (st.pointerId == -1) {
+                if (st.xVal != 0f || st.yVal != 0f) {
+                    st.xVal = 0f
+                    st.yVal = 0f
+                }
+                InputOverrider.setControlState(0, ControlId.NUNCHUK_STICK_X, 0.0)
+                InputOverrider.setControlState(0, ControlId.NUNCHUK_STICK_Y, 0.0)
+            }
             st.cx = st.cxRatio * w
             st.cy = st.cyRatio * h
             st.radius = st.radiusH * h
@@ -284,7 +293,25 @@ object WrapperMgsHudOverlay {
                 }
                 if (handled) return true
             }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP, MotionEvent.ACTION_CANCEL -> {
+            MotionEvent.ACTION_CANCEL -> {
+                activeStick?.let { st ->
+                    st.pointerId = -1
+                    st.xVal = 0f
+                    st.yVal = 0f
+                }
+                InputOverrider.setControlState(0, ControlId.NUNCHUK_STICK_X, 0.0)
+                InputOverrider.setControlState(0, ControlId.NUNCHUK_STICK_Y, 0.0)
+                activeDpad?.let { clearDpad(it) }
+                for (btn in activeButtons) {
+                    if (btn.pointerId != -1) {
+                        btn.pointerId = -1
+                        setButtonState(btn.kind, false)
+                    }
+                }
+                clearSwipeCamera()
+                return true
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
                 activeStick?.let { st ->
                     if (st.pointerId == pointerId) {
                         st.pointerId = -1
@@ -350,20 +377,37 @@ object WrapperMgsHudOverlay {
     private fun updateSwipeCamera(x: Float, y: Float) {
         val dx = x - cameraAnchorX
         val dy = y - cameraAnchorY
-        val deadzone = 18f
-        val dir = if (hypot(dx, dy) < deadzone) {
-            ""
-        } else if (abs(dx) > abs(dy)) {
+        val minStep = 8f
+        if (hypot(dx, dy) < minStep) return
+
+        // Update anchor so camera responds purely to active finger delta (true mobile-style drag)
+        cameraAnchorX = x
+        cameraAnchorY = y
+
+        val dir = if (abs(dx) > abs(dy)) {
             if (dx > 0) "RIGHT" else "LEFT"
         } else {
             if (dy > 0) "DOWN" else "UP"
         }
-        if (dir == cameraActiveDir) return
-        cameraActiveDir = dir
-        applyDpadDirection(dir)
+
+        cameraStopRunnable?.let { mainHandler.removeCallbacks(it) }
+        if (dir != cameraActiveDir) {
+            cameraActiveDir = dir
+            applyDpadDirection(dir)
+        }
+        val stop = Runnable {
+            if (cameraPointerId != -1 && cameraActiveDir.isNotEmpty()) {
+                cameraActiveDir = ""
+                applyDpadDirection("")
+            }
+        }
+        cameraStopRunnable = stop
+        mainHandler.postDelayed(stop, 45L)
     }
 
     private fun clearSwipeCamera() {
+        cameraStopRunnable?.let { mainHandler.removeCallbacks(it) }
+        cameraStopRunnable = null
         cameraPointerId = -1
         cameraActiveDir = ""
         if (activeDpad == null) {
