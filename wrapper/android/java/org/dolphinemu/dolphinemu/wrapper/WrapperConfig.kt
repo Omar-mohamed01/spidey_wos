@@ -58,7 +58,7 @@ class WrapperConfig(context: Context) {
         set(value) = prefs.edit().putInt("addr_combat_state", value).apply()
 
     var addrMenuState: Int
-        get() = prefs.getInt("addr_menu_state", 0x807920fc.toInt())
+        get() = prefs.getInt("addr_menu_state", 0)
         set(value) = prefs.edit().putInt("addr_menu_state", value).apply()
 
     var addrCutsceneState: Int

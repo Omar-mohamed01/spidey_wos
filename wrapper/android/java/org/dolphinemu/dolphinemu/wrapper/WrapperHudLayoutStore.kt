@@ -70,41 +70,33 @@ object WrapperHudLayoutStore {
 
     fun defaultLayoutForMode(mode: WrapperDynamicHudController.HudMode): List<ControlPlacement> {
         return when (mode) {
-            WrapperDynamicHudController.HudMode.FREE_ROAM -> listOf(
-                ControlPlacement(ControlKind.MAIN_STICK, 0.16f, 0.72f, 0.30f),
-                ControlPlacement(ControlKind.MINUS_SENSE, 0.08f, 0.12f, 0.11f),
-                ControlPlacement(ControlKind.PLUS_PAUSE, 0.17f, 0.12f, 0.11f),
-                ControlPlacement(ControlKind.WEB_SWING, 0.86f, 0.70f, 0.17f),
-                ControlPlacement(ControlKind.JUMP_A, 0.73f, 0.78f, 0.15f),
-                ControlPlacement(ControlKind.WALL_CRAWL_C, 0.88f, 0.46f, 0.13f),
-                ControlPlacement(ControlKind.SUIT_SWAP, 0.76f, 0.56f, 0.12f)
-            )
+            WrapperDynamicHudController.HudMode.FREE_ROAM,
             WrapperDynamicHudController.HudMode.COMBAT,
             WrapperDynamicHudController.HudMode.STATIC -> listOf(
-                ControlPlacement(ControlKind.MAIN_STICK, 0.16f, 0.72f, 0.30f),
+                ControlPlacement(ControlKind.MAIN_STICK, 0.16f, 0.72f, 0.3f),
                 ControlPlacement(ControlKind.MINUS_SENSE, 0.08f, 0.12f, 0.11f),
                 ControlPlacement(ControlKind.PLUS_PAUSE, 0.17f, 0.12f, 0.11f),
-                ControlPlacement(ControlKind.ATTACK_B, 0.89f, 0.72f, 0.17f),
-                ControlPlacement(ControlKind.JUMP_A, 0.89f, 0.49f, 0.14f),
-                ControlPlacement(ControlKind.WEB_SHOOT_Z, 0.89f, 0.28f, 0.13f),
-                ControlPlacement(ControlKind.WEB_SWING, 0.75f, 0.78f, 0.15f),
-                ControlPlacement(ControlKind.WEB_STRIKE, 0.75f, 0.57f, 0.14f),
-                ControlPlacement(ControlKind.SUIT_SWAP, 0.77f, 0.36f, 0.12f),
-                ControlPlacement(ControlKind.WALL_CRAWL_C, 0.61f, 0.80f, 0.12f),
-                ControlPlacement(ControlKind.LOCK_ON, 0.63f, 0.60f, 0.13f),
-                ControlPlacement(ControlKind.SHAKE_X, 0.64f, 0.40f, 0.12f)
+                ControlPlacement(ControlKind.ATTACK_B, 0.89f, 0.72f, 0.19f),
+                ControlPlacement(ControlKind.JUMP_A, 0.89f, 0.49f, 0.17f),
+                ControlPlacement(ControlKind.WEB_SHOOT_Z, 0.5636f, 0.5737f, 0.15f),
+                ControlPlacement(ControlKind.WEB_SWING, 0.7792f, 0.7436f, 0.16f),
+                ControlPlacement(ControlKind.WEB_STRIKE, 0.7739f, 0.5443f, 0.18f),
+                ControlPlacement(ControlKind.SUIT_SWAP, 0.96f, 0.3063f, 0.12f),
+                ControlPlacement(ControlKind.WALL_CRAWL_C, 0.6196f, 0.6893f, 0.16f),
+                ControlPlacement(ControlKind.LOCK_ON, 0.96f, 0.4524f, 0.13f),
+                ControlPlacement(ControlKind.SHAKE_X, 0.6337f, 0.5214f, 0.16f)
             )
             WrapperDynamicHudController.HudMode.MENU -> listOf(
                 ControlPlacement(ControlKind.CAMERA_DPAD, 0.15f, 0.74f, 0.26f),
-                ControlPlacement(ControlKind.MINUS_SENSE, 0.10f, 0.15f, 0.11f),
-                ControlPlacement(ControlKind.PLUS_PAUSE, 0.90f, 0.15f, 0.11f),
-                ControlPlacement(ControlKind.JUMP_A, 0.88f, 0.75f, 0.16f),
-                ControlPlacement(ControlKind.ATTACK_B, 0.74f, 0.80f, 0.14f),
-                ControlPlacement(ControlKind.BTN_1, 0.88f, 0.52f, 0.12f),
-                ControlPlacement(ControlKind.BTN_2, 0.75f, 0.56f, 0.12f)
+                ControlPlacement(ControlKind.MINUS_SENSE, 0.7268f, 0.193f, 0.11f),
+                ControlPlacement(ControlKind.PLUS_PAUSE, 0.6666f, 0.1963f, 0.11f),
+                ControlPlacement(ControlKind.JUMP_A, 0.88f, 0.75f, 0.18f),
+                ControlPlacement(ControlKind.ATTACK_B, 0.7853f, 0.7562f, 0.16f),
+                ControlPlacement(ControlKind.BTN_1, 0.8747f, 0.5441f, 0.18f),
+                ControlPlacement(ControlKind.BTN_2, 0.6158f, 0.1949f, 0.12f)
             )
             WrapperDynamicHudController.HudMode.CUTSCENE -> listOf(
-                ControlPlacement(ControlKind.PLUS_PAUSE, 0.90f, 0.12f, 0.11f)
+                ControlPlacement(ControlKind.BTN_1, 0.8691f, 0.8219f, 0.16f)
             )
         }
     }

@@ -6,7 +6,7 @@ import org.dolphinemu.dolphinemu.NativeLibrary
 
 /**
  * Controls 3-mode Dynamic HUD for Spider-Man: Web of Shadows (Wii - R3SE52)
- * using MEM1 RAM addresses: Gameplay (COMBAT), Menus (MENU), and Cutscene (CUTSCENE).
+ * using persistent MEM1 RAM addresses: Gameplay (COMBAT), Menus (MENU), and Cutscene (CUTSCENE).
  */
 object WrapperDynamicHudController {
     enum class HudMode {
@@ -18,9 +18,16 @@ object WrapperDynamicHudController {
     }
 
     private const val POLL_INTERVAL_MS = 80L
+    private const val STABLE_SAMPLES_REQUIRED = 2
 
     @Volatile
     private var lastPollTimeMs = 0L
+
+    @Volatile
+    private var pendingMode: HudMode = HudMode.COMBAT
+
+    @Volatile
+    private var pendingCount: Int = 0
 
     @Volatile
     var currentMode: HudMode = HudMode.COMBAT
@@ -34,6 +41,8 @@ object WrapperDynamicHudController {
         val config = WrapperConfig(context)
         if (!config.dynamicHudEnabled) {
             currentMode = HudMode.STATIC
+            pendingMode = HudMode.STATIC
+            pendingCount = 0
             return false
         }
 
@@ -47,29 +56,42 @@ object WrapperDynamicHudController {
             return true
         }
 
+        val detectedMode = detectMode(config)
+        if (detectedMode == currentMode) {
+            pendingMode = currentMode
+            pendingCount = 0
+        } else if (detectedMode == pendingMode) {
+            pendingCount++
+            if (pendingCount >= STABLE_SAMPLES_REQUIRED) {
+                currentMode = detectedMode
+                pendingCount = 0
+            }
+        } else {
+            pendingMode = detectedMode
+            pendingCount = 1
+        }
+        return true
+    }
+
+    private fun detectMode(config: WrapperConfig): HudMode {
         if (config.addrInGame == 0) {
-            currentMode = HudMode.COMBAT
-            return true
+            return HudMode.COMBAT
         }
 
         val inGame = NativeLibrary.readGameMemoryU32(config.addrInGame) != 0
         if (!inGame) {
-            currentMode = HudMode.MENU
-            return true
+            return HudMode.MENU
         }
 
         if (config.addrMenuState != 0 && NativeLibrary.readGameMemoryU32(config.addrMenuState) != 0) {
-            currentMode = HudMode.MENU
-            return true
+            return HudMode.MENU
         }
 
         if (config.addrCutsceneState != 0 && NativeLibrary.readGameMemoryU32(config.addrCutsceneState) != 0) {
-            currentMode = HudMode.CUTSCENE
-            return true
+            return HudMode.CUTSCENE
         }
 
-        currentMode = HudMode.COMBAT
-        return true
+        return HudMode.COMBAT
     }
 
     fun isControlVisible(context: Context, controlId: Int): Boolean {
