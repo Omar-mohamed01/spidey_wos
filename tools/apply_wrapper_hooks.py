@@ -116,21 +116,22 @@ def patch_emulation_hud_toggle() -> None:
         print("EmulationActivity.kt already contains menu_wrapper_hud_mode.")
         return
 
-    menu_xml = next((ANDROID_MAIN / "res").rglob("menu_overlay_controls_gc.xml"), None)
-    if menu_xml and menu_xml.exists():
-        m_src = menu_xml.read_text(encoding="utf-8")
-        if "menu_wrapper_hud_mode" not in m_src and "</menu>" in m_src:
-            item_xml = (
-                '    <item\n'
-                '        android:id="@+id/menu_wrapper_hud_mode"\n'
-                '        android:title="HUD Mode: Dynamic" />\n'
-                '    <item\n'
-                '        android:id="@+id/menu_wrapper_dump_ram"\n'
-                '        android:title="Dump RAM (MEM1)" />\n'
-            )
-            m_src = m_src.replace("</menu>", item_xml + "</menu>", 1)
-            menu_xml.write_text(m_src, encoding="utf-8")
-            print(f"Injected HUD + Dump RAM items into {menu_xml.name}")
+    for menu_name in ("menu_overlay_controls_wii.xml", "menu_overlay_controls_gc.xml"):
+        menu_xml = next((ANDROID_MAIN / "res").rglob(menu_name), None)
+        if menu_xml and menu_xml.exists():
+            m_src = menu_xml.read_text(encoding="utf-8")
+            if "menu_wrapper_hud_mode" not in m_src and "</menu>" in m_src:
+                item_xml = (
+                    '    <item\n'
+                    '        android:id="@+id/menu_wrapper_hud_mode"\n'
+                    '        android:title="HUD Mode: Dynamic" />\n'
+                    '    <item\n'
+                    '        android:id="@+id/menu_wrapper_dump_ram"\n'
+                    '        android:title="Dump RAM (MEM1)" />\n'
+                )
+                m_src = m_src.replace("</menu>", item_xml + "</menu>", 1)
+                menu_xml.write_text(m_src, encoding="utf-8")
+                print(f"Injected HUD + Dump RAM items into {menu_xml.name}")
 
     if "import org.dolphinemu.dolphinemu.wrapper.WrapperHudHelper" not in src:
         src = re.sub(
@@ -144,9 +145,7 @@ def patch_emulation_hud_toggle() -> None:
     anchor = "popup.setOnMenuItemClickListener { item: MenuItem -> onOptionsItemSelected(item) }"
     if anchor in src:
         sync_code = (
-            "if (!wii) {\n"
-            "            menu.findItem(R.id.menu_wrapper_hud_mode)?.title = WrapperHudHelper.getMenuTitle(this)\n"
-            "        }\n        "
+            "menu.findItem(R.id.menu_wrapper_hud_mode)?.title = WrapperHudHelper.getMenuTitle(this)\n        "
         )
         src = src.replace(anchor, sync_code + anchor, 1)
 

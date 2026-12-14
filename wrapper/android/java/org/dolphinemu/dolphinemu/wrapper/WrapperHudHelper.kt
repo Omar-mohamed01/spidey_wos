@@ -38,7 +38,7 @@ object WrapperHudHelper {
                 mkdirs()
             }
         }
-        val outFile = File(targetDir, "mgs_ram_$stamp.bin")
+        val outFile = File(targetDir, "spidey_ram_$stamp.bin")
         Toast.makeText(context, "Dumping MEM1 RAM...", Toast.LENGTH_SHORT).show()
 
         Thread {
