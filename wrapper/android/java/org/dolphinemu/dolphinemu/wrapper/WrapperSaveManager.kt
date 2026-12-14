@@ -3,65 +3,59 @@ package org.dolphinemu.dolphinemu.wrapper
 import android.content.Context
 import android.net.Uri
 import org.dolphinemu.dolphinemu.utils.DirectoryInitialization
+import java.io.BufferedInputStream
+import java.io.BufferedOutputStream
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
 
 object WrapperSaveManager {
-    private const val MIN_MEMCARD_BYTES = 512 * 1024L      // 512 KB (59 blocks)
-    private const val MAX_MEMCARD_BYTES = 16 * 1024 * 1024L // 16 MB (2043 blocks)
-    private const val BLOCK_GRANULARITY = 128 * 1024L       // 128 KB
+    // Wii Title ID for Spider-Man: Web of Shadows (USA - R3SE52):
+    // ASCII "R3SE" = 0x52 0x33 0x53 0x45 -> 00010000/52335345/data
+    private const val WII_SAVE_REL_PATH = "Wii/title/00010000/52335345/data"
 
     fun suggestedExportFileName(): String {
         val stamp = SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date())
-        return "MGS_TS_MemoryCardA_$stamp.raw"
+        return "Spidey_WoS_R3SE52_Save_$stamp.zip"
     }
 
-    fun resolveMemoryCardFile(context: Context): File? {
+    fun resolveWiiSaveDir(context: Context): File? {
         val userDirPath = DirectoryInitialization.getUserDirectory()
             ?: context.getExternalFilesDir(null)?.absolutePath
             ?: return null
-        val userDir = File(userDirPath)
-
-        // 1. Check Dolphin.ini for custom MemcardAPath if configured
-        val dolphinIni = File(userDir, "Config/Dolphin.ini")
-        if (dolphinIni.exists()) {
-            val customPath = readIniKey(dolphinIni, "Core", "MemcardAPath")
-            if (!customPath.isNullOrBlank()) {
-                val customFile = File(customPath)
-                if (customFile.exists() || customFile.parentFile?.exists() == true) {
-                    return customFile
-                }
-            }
-        }
-
-        // 2. Standard Dolphin Android paths for Slot A USA raw memory card
-        val candidates = listOf(
-            File(userDir, "GC/MemoryCardA.USA.raw"),
-            File(userDir, "GC/USA/Card A/MemoryCardA.USA.raw")
-        )
-        return candidates.firstOrNull { it.exists() } ?: candidates.first()
+        return File(userDirPath, WII_SAVE_REL_PATH)
     }
 
     fun exportSave(context: Context, targetUri: Uri): Result<String> {
         return try {
-            val sourceFile = resolveMemoryCardFile(context)
+            val saveDir = resolveWiiSaveDir(context)
                 ?: return Result.failure(IllegalStateException("Dolphin user directory is not ready."))
 
-            if (!sourceFile.exists() || sourceFile.length() == 0L) {
+            val files = collectFiles(saveDir)
+            if (!saveDir.exists() || files.isEmpty()) {
                 return Result.failure(
-                    IllegalStateException("No save file found at ${sourceFile.name}. Play and save in-game first.")
+                    IllegalStateException("No Wii save data found at $WII_SAVE_REL_PATH. Play and save in-game first.")
                 )
             }
 
-            context.contentResolver.openOutputStream(targetUri)?.use { out ->
-                sourceFile.inputStream().use { input ->
-                    input.copyTo(out)
+            var totalBytes = 0L
+            context.contentResolver.openOutputStream(targetUri)?.use { rawOut ->
+                ZipOutputStream(BufferedOutputStream(rawOut)).use { zos ->
+                    for (f in files) {
+                        val rel = saveDir.toURI().relativize(f.toURI()).path
+                        zos.putNextEntry(ZipEntry(rel))
+                        f.inputStream().use { input -> input.copyTo(zos) }
+                        zos.closeEntry()
+                        totalBytes += f.length()
+                    }
                 }
             } ?: return Result.failure(IllegalStateException("Could not open destination file for writing."))
 
-            Result.success("Exported ${sourceFile.name} (${sourceFile.length() / 1024} KB)")
+            Result.success("Exported ${files.size} save file(s) (${(totalBytes / 1024).coerceAtLeast(1)} KB)")
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -69,47 +63,57 @@ object WrapperSaveManager {
 
     fun importSave(context: Context, sourceUri: Uri): Result<String> {
         return try {
-            val destFile = resolveMemoryCardFile(context)
+            val saveDir = resolveWiiSaveDir(context)
                 ?: return Result.failure(IllegalStateException("Dolphin user directory is not ready."))
 
-            val bytes = context.contentResolver.openInputStream(sourceUri)?.use { it.readBytes() }
+            val rawBytes = context.contentResolver.openInputStream(sourceUri)?.use { it.readBytes() }
                 ?: return Result.failure(IllegalStateException("Could not open selected save file."))
 
-            val size = bytes.size.toLong()
-            if (size < MIN_MEMCARD_BYTES || size > MAX_MEMCARD_BYTES || size % BLOCK_GRANULARITY != 0L) {
+            if (rawBytes.size < 4 || rawBytes[0] != 'P'.code.toByte() || rawBytes[1] != 'K'.code.toByte()) {
                 return Result.failure(
-                    IllegalArgumentException(
-                        "Invalid GameCube .raw memory card size (${size / 1024} KB). Expected 512 KB – 16 MB."
-                    )
+                    IllegalArgumentException("Invalid Wii save archive. Expected a .zip exported from this wrapper.")
                 )
             }
 
-            destFile.parentFile?.mkdirs()
-
-            if (destFile.exists() && destFile.length() > 0L) {
-                val backupFile = File(destFile.parentFile, "${destFile.name}.bak")
-                destFile.copyTo(backupFile, overwrite = true)
+            if (saveDir.exists() && collectFiles(saveDir).isNotEmpty()) {
+                val backupDir = File(saveDir.parentFile, "data.bak")
+                if (backupDir.exists()) backupDir.deleteRecursively()
+                saveDir.copyRecursively(backupDir, overwrite = true)
             }
 
-            destFile.writeBytes(bytes)
-            Result.success("Imported ${destFile.name} (${size / 1024} KB). Backup saved as .bak.")
+            saveDir.mkdirs()
+            val canonicalRoot = saveDir.canonicalPath
+            var count = 0
+
+            ZipInputStream(BufferedInputStream(rawBytes.inputStream())).use { zis ->
+                var entry = zis.nextEntry
+                while (entry != null) {
+                    if (!entry.isDirectory) {
+                        val outFile = File(saveDir, entry.name)
+                        if (!outFile.canonicalPath.startsWith(canonicalRoot + File.separator)) {
+                            throw SecurityException("Invalid zip entry path: ${entry.name}")
+                        }
+                        outFile.parentFile?.mkdirs()
+                        outFile.outputStream().use { out -> zis.copyTo(out) }
+                        count++
+                    }
+                    zis.closeEntry()
+                    entry = zis.nextEntry
+                }
+            }
+
+            if (count == 0) {
+                return Result.failure(IllegalArgumentException("The selected .zip archive contained no save files."))
+            }
+
+            Result.success("Imported $count Wii save file(s) into R3SE52. Backup saved as data.bak.")
         } catch (e: Exception) {
             Result.failure(e)
         }
     }
 
-    private fun readIniKey(file: File, section: String, key: String): String? {
-        var inSection = false
-        for (line in file.readLines()) {
-            val trimmed = line.trim()
-            if (trimmed.startsWith("[") && trimmed.endsWith("]")) {
-                inSection = trimmed.equals("[$section]", ignoreCase = true)
-                continue
-            }
-            if (inSection && (trimmed.startsWith("$key ") || trimmed.startsWith("$key="))) {
-                return trimmed.substringAfter('=', "").trim()
-            }
-        }
-        return null
+    private fun collectFiles(dir: File): List<File> {
+        if (!dir.exists() || !dir.isDirectory) return emptyList()
+        return dir.walkTopDown().filter { it.isFile }.toList()
     }
 }

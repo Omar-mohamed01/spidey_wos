@@ -154,10 +154,10 @@ class WrapperLauncherActivity : AppCompatActivity() {
         txtRiivolutionStatus = findViewById(R.id.txt_riivolution_status)
 
         setupAccordion(R.id.hdr_graphics, R.id.body_graphics, "Graphics & performance")
-        setupAccordion(R.id.hdr_controls, R.id.body_controls, "Controls")
+        setupAccordion(R.id.hdr_controls, R.id.body_controls, "Controls & Spidey HUD")
         setupAccordion(R.id.hdr_overlay, R.id.body_overlay, "Overlay")
         setupAccordion(R.id.hdr_localization, R.id.body_localization, "Localization & mods")
-        setupAccordion(R.id.hdr_discs, R.id.body_discs, "Discs & saves")
+        setupAccordion(R.id.hdr_discs, R.id.body_discs, "Game & saves")
         setupAccordion(R.id.hdr_diagnostics, R.id.body_diagnostics, "Diagnostics")
 
         setupGraphicsSpinners()
@@ -216,7 +216,7 @@ class WrapperLauncherActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btn_play).setOnClickListener {
             if (config.disc1Path.isEmpty()) autoDetectDiscs()
             if (config.disc1Path.isEmpty()) {
-                Toast.makeText(this, "Please select Disc 1 (.rvz / .iso) first.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Please select Game (.rvz / .iso) first.", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             WrapperIniWriter.applySettings(config)
@@ -264,25 +264,26 @@ class WrapperLauncherActivity : AppCompatActivity() {
         locBody.addView(btnPickPatch2)
 
         val btnPickGame1 = Button(this).apply {
-            text = "3a. Select Game Disc 1 (.rvz / .iso)"
+            text = "2. Select Game (.rvz / .iso)"
             setOnClickListener { pickDisc1Launcher.launch(arrayOf("*/*")) }
         }
         locBody.addView(btnPickGame1)
 
         val btnPickGame2 = Button(this).apply {
+            visibility = android.view.View.GONE
             text = "3b. Select Game Disc 2 (.rvz / .iso)"
             setOnClickListener { pickDisc2Launcher.launch(arrayOf("*/*")) }
         }
         locBody.addView(btnPickGame2)
 
         val btnPickOutFolder = Button(this).apply {
-            text = "4. Select Output Folder"
+            text = "3. Select Output Folder"
             setOnClickListener { pickOutputFolderLauncher.launch(outputFolderUri) }
         }
         locBody.addView(btnPickOutFolder)
 
         val btnApplyMod = Button(this).apply {
-            text = "Apply Mod (Disc 1 & Disc 2)"
+            text = "Apply Mod"
             setOnClickListener { startBatchXdeltaFlow() }
         }
         locBody.addView(btnApplyMod)
@@ -291,16 +292,12 @@ class WrapperLauncherActivity : AppCompatActivity() {
     private fun refreshXdeltaSummary() {
         if (!::txtXdeltaStatus.isInitialized) return
         val p1 = disc1XdeltaUri?.let { cleanDisplayName(it.toString()) } ?: "Not selected"
-        val p2 = disc2XdeltaUri?.let { cleanDisplayName(it.toString()) } ?: "Not selected"
         val g1 = if (config.disc1Path.isEmpty()) "Not selected" else cleanDisplayName(config.disc1Path)
-        val g2 = if (config.disc2Path.isEmpty()) "Not selected" else cleanDisplayName(config.disc2Path)
         val outDir = WrapperDiscPatcher.getOutputFolderDisplayName(this)
         txtXdeltaStatus.text =
             "xdelta Patcher:\n" +
-            "• Patch 1: $p1\n" +
-            "• Patch 2: $p2\n" +
-            "• Game Disc 1: $g1\n" +
-            "• Game Disc 2: $g2\n" +
+            "• Patch: $p1\n" +
+            "• Game: $g1\n" +
             "• Output Folder: $outDir"
     }
 
@@ -400,7 +397,7 @@ class WrapperLauncherActivity : AppCompatActivity() {
                 if (errorMsg == null) {
                     AlertDialog.Builder(this)
                         .setTitle("Success")
-                        .setMessage("Mod applied! Disc 1 & Disc 2 are ready with Auto Disc Change enabled.")
+                        .setMessage("Mod applied! Game is ready to play.")
                         .setPositiveButton("OK", null)
                         .show()
                 } else {
@@ -411,7 +408,7 @@ class WrapperLauncherActivity : AppCompatActivity() {
                         .setMessage(fullErr)
                         .setPositiveButton("Copy Error") { _, _ ->
                             val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                            cm.setPrimaryClip(ClipData.newPlainText("MGS Patch Error", fullErr))
+                            cm.setPrimaryClip(ClipData.newPlainText("Spidey Patch Error", fullErr))
                             Toast.makeText(this, "Copied to clipboard", Toast.LENGTH_SHORT).show()
                         }
                         .setNegativeButton("Close", null)
@@ -525,12 +522,12 @@ class WrapperLauncherActivity : AppCompatActivity() {
         val p1 = config.disc1Path
         val p2 = config.disc2Path
         if (p1.isEmpty()) {
-            txtDiscStatus.text = "Disc 1 not selected — open Discs & saves"
-            txtDisc1Path.text = "Disc 1: Not selected"
+            txtDiscStatus.text = "Game not selected — open Game & saves"
+            txtDisc1Path.text = "Game (.rvz / .iso): Not selected"
         } else {
             val name1 = cleanDisplayName(p1)
             txtDiscStatus.text = "Ready: $name1"
-            txtDisc1Path.text = "Disc 1: $name1"
+            txtDisc1Path.text = "Game: $name1"
         }
         txtDisc2Path.text = if (p2.isEmpty()) "Disc 2: Not selected" else "Disc 2: ${cleanDisplayName(p2)}"
     }

@@ -6,7 +6,7 @@
     android:fitsSystemWindows="true"
     android:orientation="vertical">
 
-    <!-- MGS1 Tactical Header -->
+    <!-- Spider-Man: Web of Shadows Header -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -20,8 +20,8 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:letterSpacing="0.06"
-            android:text="METAL GEAR SOLID: THE TWIN SNAKES"
+            android:letterSpacing="0.05"
+            android:text="SPIDER-MAN: WEB OF SHADOWS"
             android:textColor="@color/mgs_white"
             android:textSize="17sp"
             android:textStyle="bold" />
@@ -41,7 +41,7 @@
             android:id="@+id/txt_version_badge"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="WRAPPER  •  v0.2.0-step1  •  MGS1 EDITION"
+            android:text="SPIDEY WRAPPER  •  v0.3.0  •  WII R3SE52"
             android:textColor="@color/mgs_red_bright"
             android:textSize="12sp"
             android:textStyle="bold" />
@@ -53,7 +53,7 @@
             android:layout_marginTop="4dp"
             android:ellipsize="middle"
             android:singleLine="true"
-            android:text="Disc 1 not selected — open Discs &amp; saves"
+            android:text="Game not selected — open Game &amp; saves"
             android:textColor="@color/mgs_gray_light"
             android:textSize="13sp" />
     </LinearLayout>
@@ -156,7 +156,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:backgroundTint="@color/mgs_surface_elevated"
-                        android:text="GPU Driver (Step 2)"
+                        android:text="GPU Driver Settings"
                         android:textAllCaps="false"
                         android:textColor="@color/mgs_white" />
                 </LinearLayout>
@@ -175,7 +175,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:padding="14dp"
-                    android:text="+  Controls"
+                    android:text="+  Controls &amp; Spidey HUD"
                     android:textColor="@color/mgs_white"
                     android:textSize="15sp"
                     android:textStyle="bold" />
@@ -195,7 +195,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:checked="true"
-                        android:text="Dynamic HUD (vs Static HUD)"
+                        android:text="Dynamic HUD (Red / Symbiote Suit)"
                         android:textColor="@color/mgs_white"
                         android:textSize="14sp"
                         android:thumbTint="@color/mgs_red_bright" />
@@ -204,7 +204,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:text="Changes touch button icons dynamically based on equipped weapon/state (can also be toggled in-game)."
+                        android:text="Switches touch layout and Red/Black suit theme dynamically during gameplay (can also be toggled in-game)."
                         android:textColor="@color/mgs_gray_muted"
                         android:textSize="12sp" />
 
@@ -306,7 +306,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:checked="true"
-                        android:text="Arabic Localization (GGSE_AR Riivolution)"
+                        android:text="Arabic Localization (R3SE52 Mod)"
                         android:textColor="@color/mgs_white"
                         android:textSize="14sp"
                         android:thumbTint="@color/mgs_red_bright" />
@@ -316,13 +316,13 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:text="Auto-deploys GGSE_AR.xml and patches on Play."
+                        android:text="Auto-deploys R3SE52 patches on Play (when bundled)."
                         android:textColor="@color/mgs_gray_muted"
                         android:textSize="12sp" />
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- 5. Discs & saves -->
+            <!-- 5. Game & saves -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -335,7 +335,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:padding="14dp"
-                    android:text="+  Discs &amp; saves"
+                    android:text="+  Game &amp; saves"
                     android:textColor="@color/mgs_white"
                     android:textSize="15sp"
                     android:textStyle="bold" />
@@ -354,7 +354,7 @@
                         android:id="@+id/txt_disc1_path"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Disc 1: Not selected"
+                        android:text="Game (.rvz / .iso): Not selected"
                         android:textColor="@color/mgs_gray_light"
                         android:textSize="12sp" />
 
@@ -364,7 +364,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
                         android:backgroundTint="@color/mgs_surface_elevated"
-                        android:text="Select Disc 1 (.rvz / .iso)"
+                        android:text="Select Game (.rvz / .iso)"
                         android:textAllCaps="false"
                         android:textColor="@color/mgs_white" />
 
@@ -373,9 +373,10 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
-                        android:text="Disc 2: Not selected"
+                        android:text="Disc 2: Not used"
                         android:textColor="@color/mgs_gray_light"
-                        android:textSize="12sp" />
+                        android:textSize="12sp"
+                        android:visibility="gone" />
 
                     <Button
                         android:id="@+id/btn_pick_disc2"
@@ -383,9 +384,10 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
                         android:backgroundTint="@color/mgs_surface_elevated"
-                        android:text="Select Disc 2 (.rvz / .iso)"
+                        android:text="Select Disc 2"
                         android:textAllCaps="false"
-                        android:textColor="@color/mgs_white" />
+                        android:textColor="@color/mgs_white"
+                        android:visibility="gone" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -400,7 +402,7 @@
                             android:layout_marginEnd="6dp"
                             android:layout_weight="1"
                             android:backgroundTint="@color/mgs_surface_elevated"
-                            android:text="Export Save"
+                            android:text="Export Wii Save"
                             android:textAllCaps="false"
                             android:textColor="@color/mgs_white" />
 
@@ -411,7 +413,7 @@
                             android:layout_marginStart="6dp"
                             android:layout_weight="1"
                             android:backgroundTint="@color/mgs_surface_elevated"
-                            android:text="Import Save"
+                            android:text="Import Wii Save"
                             android:textAllCaps="false"
                             android:textColor="@color/mgs_white" />
                     </LinearLayout>
@@ -450,7 +452,7 @@
                         android:id="@+id/txt_diag_info"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Checking Sys/GC/font_japanese.bin..."
+                        android:text="Checking Wii R3SE52 environment..."
                         android:textColor="@color/mgs_gray_light"
                         android:textSize="12sp" />
 
@@ -480,7 +482,7 @@
             android:layout_width="match_parent"
             android:layout_height="52dp"
             android:background="@drawable/mgs_play_btn_bg"
-            android:text="Play"
+            android:text="Play Web of Shadows"
             android:textAllCaps="false"
             android:textColor="@color/mgs_white"
             android:textSize="17sp"

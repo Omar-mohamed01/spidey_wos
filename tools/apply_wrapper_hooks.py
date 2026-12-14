@@ -610,6 +610,192 @@ def patch_wii_motion_overrider() -> None:
             io_kt.write_text(k_src, encoding="utf-8")
             print("Patched InputOverrider.kt with Wii motion constants.")
 
+
+def patch_wii_motion_dynamics() -> None:
+    """Wire InputOverrideFunction into Force/Shake and EmulateSwing/EmulateShake."""
+    force_h = DOLPHIN / "Source/Core/InputCommon/ControllerEmu/ControlGroup/Force.h"
+    force_cpp = DOLPHIN / "Source/Core/InputCommon/ControllerEmu/ControlGroup/Force.cpp"
+    dyn_h = DOLPHIN / "Source/Core/Core/HW/WiimoteEmu/Dynamics.h"
+    dyn_cpp = DOLPHIN / "Source/Core/Core/HW/WiimoteEmu/Dynamics.cpp"
+    wiimote_cpp = DOLPHIN / "Source/Core/Core/HW/WiimoteEmu/WiimoteEmu.cpp"
+    nunchuk_cpp = DOLPHIN / "Source/Core/Core/HW/WiimoteEmu/Extension/Nunchuk.cpp"
+
+    if force_h.exists():
+        fh = force_h.read_text(encoding="utf-8")
+        if "InputOverrideFunction& override_func" not in fh:
+            fh = fh.replace(
+                "  StateData GetState(bool adjusted = true) const;",
+                "  StateData GetState(bool adjusted = true) const;\n"
+                "  StateData GetState(bool adjusted, const InputOverrideFunction& override_func) const;",
+            )
+            force_h.write_text(fh, encoding="utf-8")
+            print("Patched Force.h with InputOverrideFunction GetState overloads.")
+
+    if force_cpp.exists():
+        fc = force_cpp.read_text(encoding="utf-8")
+        if "InputOverrideFunction& override_func" not in fc:
+            old_force_get = """Force::StateData Force::GetState(bool adjusted) const
+{
+  const auto state = GetReshapableState(adjusted);
+  ControlState z = controls[4]->GetState() - controls[5]->GetState();
+
+  if (adjusted)
+  {
+    // Apply deadzone to z and scale.
+    z = ApplyDeadzone(z, GetDeadzonePercentage()) * GetMaxDistance();
+  }
+
+  return {float(state.x), float(state.y), float(z)};
+}"""
+            new_force_get = old_force_get + """
+
+Force::StateData Force::GetState(bool adjusted, const InputOverrideFunction& override_func) const
+{
+  if (!override_func)
+    return GetState(adjusted);
+
+  auto read_ctrl = [&](const auto& ctrl) -> ControlState {
+    ControlState state = ctrl->GetState();
+    if (const auto ov = override_func(name, ctrl->name, state))
+      state = *ov;
+    return state;
+  };
+
+  const ControlState y_raw = read_ctrl(controls[0]) - read_ctrl(controls[1]);
+  const ControlState x_raw = read_ctrl(controls[3]) - read_ctrl(controls[2]);
+  const ReshapeData state = adjusted ? Reshape(x_raw, y_raw) : ReshapeData{x_raw, y_raw};
+  ControlState z = read_ctrl(controls[4]) - read_ctrl(controls[5]);
+
+  if (adjusted)
+  {
+    z = ApplyDeadzone(z, GetDeadzonePercentage()) * GetMaxDistance();
+  }
+
+  return {float(state.x), float(state.y), float(z)};
+}"""
+            assert old_force_get in fc, "Force::GetState target not found in Force.cpp"
+            fc = fc.replace(old_force_get, new_force_get, 1)
+
+            old_shake_get = """Shake::StateData Shake::GetState(bool adjusted) const
+{
+  const float x = controls[0]->GetState();
+  const float y = controls[1]->GetState();
+  const float z = controls[2]->GetState();
+
+  StateData result = {x, y, z};
+
+  // FYI: Unadjusted values are used in UI.
+  if (adjusted)
+    for (auto& c : result.data)
+      c = ApplyDeadzone(c, GetDeadzone());
+
+  return result;
+}"""
+            new_shake_get = old_shake_get + """
+
+Shake::StateData Shake::GetState(bool adjusted, const InputOverrideFunction& override_func) const
+{
+  if (!override_func)
+    return GetState(adjusted);
+
+  auto read_ctrl = [&](const auto& ctrl) -> float {
+    ControlState state = ctrl->GetState();
+    if (const auto ov = override_func(name, ctrl->name, state))
+      state = *ov;
+    return static_cast<float>(state);
+  };
+
+  StateData result = {read_ctrl(controls[0]), read_ctrl(controls[1]), read_ctrl(controls[2])};
+  if (adjusted)
+    for (auto& c : result.data)
+      c = ApplyDeadzone(c, GetDeadzone());
+
+  return result;
+}"""
+            assert old_shake_get in fc, "Shake::GetState target not found in Force.cpp"
+            fc = fc.replace(old_shake_get, new_shake_get, 1)
+            force_cpp.write_text(fc, encoding="utf-8")
+            print("Patched Force.cpp with InputOverrideFunction support for Force and Shake.")
+
+    if dyn_h.exists():
+        dh = dyn_h.read_text(encoding="utf-8")
+        if "ControllerEmu::Force* swing_group, float time_elapsed);" in dh:
+            dh = dh.replace(
+                "void EmulateShake(PositionalState* state, ControllerEmu::Shake* shake_group, float time_elapsed);",
+                "void EmulateShake(PositionalState* state, ControllerEmu::Shake* shake_group, float time_elapsed,\n"
+                "                  const ControllerEmu::InputOverrideFunction& override_func = {});",
+                1,
+            )
+            dh = dh.replace(
+                "void EmulateSwing(MotionState* state, ControllerEmu::Force* swing_group, float time_elapsed);",
+                "void EmulateSwing(MotionState* state, ControllerEmu::Force* swing_group, float time_elapsed,\n"
+                "                  const ControllerEmu::InputOverrideFunction& override_func = {});",
+                1,
+            )
+            dyn_h.write_text(dh, encoding="utf-8")
+            print("Patched Dynamics.h with override_func parameters for EmulateShake/EmulateSwing.")
+
+    if dyn_cpp.exists():
+        dc = dyn_cpp.read_text(encoding="utf-8")
+        if "shake_group->GetState(true, override_func)" not in dc:
+            dc = dc.replace(
+                "void EmulateShake(PositionalState* state, ControllerEmu::Shake* const shake_group,\n"
+                "                  float time_elapsed)\n"
+                "{\n"
+                "  auto target_position = shake_group->GetState() * float(shake_group->GetIntensity() / 2);",
+                "void EmulateShake(PositionalState* state, ControllerEmu::Shake* const shake_group,\n"
+                "                  float time_elapsed, const ControllerEmu::InputOverrideFunction& override_func)\n"
+                "{\n"
+                "  auto target_position =\n"
+                "      shake_group->GetState(true, override_func) * float(shake_group->GetIntensity() / 2);",
+                1,
+            )
+            dc = dc.replace(
+                "void EmulateSwing(MotionState* state, ControllerEmu::Force* swing_group, float time_elapsed)\n"
+                "{\n"
+                "  const auto input_state = swing_group->GetState();",
+                "void EmulateSwing(MotionState* state, ControllerEmu::Force* swing_group, float time_elapsed,\n"
+                "                  const ControllerEmu::InputOverrideFunction& override_func)\n"
+                "{\n"
+                "  const auto input_state = swing_group->GetState(true, override_func);",
+                1,
+            )
+            dyn_cpp.write_text(dc, encoding="utf-8")
+            print("Patched Dynamics.cpp to forward override_func into Shake/Force::GetState.")
+
+    if wiimote_cpp.exists():
+        wc = wiimote_cpp.read_text(encoding="utf-8")
+        if "m_swing, 1.f / ::Wiimote::UPDATE_FREQ, m_input_override_function" not in wc:
+            wc = wc.replace(
+                "EmulateSwing(&m_swing_state, m_swing, 1.f / ::Wiimote::UPDATE_FREQ);",
+                "EmulateSwing(&m_swing_state, m_swing, 1.f / ::Wiimote::UPDATE_FREQ, m_input_override_function);",
+                1,
+            )
+            wc = wc.replace(
+                "EmulateShake(&m_shake_state, m_shake, 1.f / ::Wiimote::UPDATE_FREQ);",
+                "EmulateShake(&m_shake_state, m_shake, 1.f / ::Wiimote::UPDATE_FREQ, m_input_override_function);",
+                1,
+            )
+            wiimote_cpp.write_text(wc, encoding="utf-8")
+            print("Patched WiimoteEmu.cpp to pass m_input_override_function to EmulateSwing/EmulateShake.")
+
+    if nunchuk_cpp.exists():
+        nc = nunchuk_cpp.read_text(encoding="utf-8")
+        if "m_swing, 1.f / ::Wiimote::UPDATE_FREQ, m_input_override_function" not in nc:
+            nc = nc.replace(
+                "EmulateSwing(&m_swing_state, m_swing, 1.f / ::Wiimote::UPDATE_FREQ);",
+                "EmulateSwing(&m_swing_state, m_swing, 1.f / ::Wiimote::UPDATE_FREQ, m_input_override_function);",
+                1,
+            )
+            nc = nc.replace(
+                "EmulateShake(&m_shake_state, m_shake, 1.f / ::Wiimote::UPDATE_FREQ);",
+                "EmulateShake(&m_shake_state, m_shake, 1.f / ::Wiimote::UPDATE_FREQ, m_input_override_function);",
+                1,
+            )
+            nunchuk_cpp.write_text(nc, encoding="utf-8")
+            print("Patched Nunchuk.cpp to pass m_input_override_function to EmulateSwing/EmulateShake.")
+
+
 def main() -> None:
     stage_wrapper_files()
     generate_launch_helper()
@@ -620,6 +806,7 @@ def main() -> None:
     patch_input_overlay_dynamic_hud()
     patch_manifest()
     patch_wii_motion_overrider()
+    patch_wii_motion_dynamics()
     configure_side_by_side_package()
 
 

@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="mgs_bg_dark">#111316</color>
-    <color name="mgs_surface">#1A1D22</color>
-    <color name="mgs_surface_elevated">#23272E</color>
-    <color name="mgs_border">#353B45</color>
-    <color name="mgs_red_primary">#C91E2B</color>
-    <color name="mgs_red_bright">#E82C3A</color>
-    <color name="mgs_white">#F2F4F7</color>
-    <color name="mgs_gray_light">#C2C8D1</color>
-    <color name="mgs_gray_muted">#8A93A0</color>
+    <!-- Spider-Man: Web of Shadows (Red / Symbiote Black) Palette -->
+    <color name="mgs_bg_dark">#0B0D12</color>
+    <color name="mgs_surface">#141821</color>
+    <color name="mgs_surface_elevated">#1E2432</color>
+    <color name="mgs_border">#2E374B</color>
+    <color name="mgs_red_primary">#D61C2E</color>
+    <color name="mgs_red_bright">#F22C3D</color>
+    <color name="mgs_symbiote_accent">#7B4DFF</color>
+    <color name="mgs_white">#F4F6FA</color>
+    <color name="mgs_gray_light">#C6CDDC</color>
+    <color name="mgs_gray_muted">#8792A8</color>
 </resources>
